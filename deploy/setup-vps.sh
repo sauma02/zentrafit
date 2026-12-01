@@ -14,6 +14,7 @@ fi
 DOMAIN="${DOMAIN:?Define DOMAIN, por ejemplo DOMAIN=www.zentrafit.com}"
 WHATSAPP_NUMBER="${WHATSAPP_NUMBER:?Define WHATSAPP_NUMBER en formato internacional}"
 ROOT_DOMAIN="${DOMAIN#www.}"
+WWW_DOMAIN="www.${ROOT_DOMAIN}"
 APP_DIR="${APP_DIR:-/opt/zentrafit}"
 DEPLOY_USER="${DEPLOY_USER:-zentrafit}"
 ENV_DIR="/etc/zentrafit"
@@ -102,7 +103,7 @@ chmod 640 "${APP_DIR}/frontend/.env.production"
 run_as_app "cd '${APP_DIR}/frontend' && pnpm install --frozen-lockfile && pnpm build"
 run_as_app "cd '${APP_DIR}' && set -a && source '${ENV_FILE}' && set +a && '${APP_DIR}/.venv/bin/python' manage.py migrate && '${APP_DIR}/.venv/bin/python' manage.py collectstatic --noinput && '${APP_DIR}/.venv/bin/python' manage.py check --deploy"
 
-sed -e "s|__DOMAIN__|${DOMAIN}|g" -e "s|__ROOT_DOMAIN__|${ROOT_DOMAIN}|g" -e "s|__APP_DIR__|${APP_DIR}|g" "${APP_DIR}/deploy/nginx-zentrafit.conf" > /etc/nginx/sites-available/zentrafit
+sed -e "s|__DOMAIN__|${DOMAIN}|g" -e "s|__ROOT_DOMAIN__|${ROOT_DOMAIN}|g" -e "s|__WWW_DOMAIN__|${WWW_DOMAIN}|g" -e "s|__APP_DIR__|${APP_DIR}|g" "${APP_DIR}/deploy/nginx-zentrafit.conf" > /etc/nginx/sites-available/zentrafit
 sed -e "s|__DEPLOY_USER__|${DEPLOY_USER}|g" -e "s|__APP_DIR__|${APP_DIR}|g" "${APP_DIR}/deploy/zentrafit-gunicorn.service" > /etc/systemd/system/zentrafit-gunicorn.service
 sed -e "s|__DEPLOY_USER__|${DEPLOY_USER}|g" -e "s|__APP_DIR__|${APP_DIR}|g" "${APP_DIR}/deploy/zentrafit-frontend.service" > /etc/systemd/system/zentrafit-frontend.service
 
