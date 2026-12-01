@@ -9,6 +9,7 @@ import {
   ChevronRight,
   CircleHelp,
   Dumbbell,
+  Instagram,
   Menu,
   Minus,
   Plus,
@@ -31,6 +32,7 @@ const currency = new Intl.NumberFormat("es-CO", {
 });
 
 const whatsappNumber = String(import.meta.env.VITE_WHATSAPP_NUMBER ?? "").replace(/\D/g, "");
+const instagramUrl = String(import.meta.env.VITE_INSTAGRAM_URL ?? "https://www.instagram.com/zenta_fit/");
 
 const categories = ["Todos", "Proteínas", "Creatina", "Pre-entreno", "Bienestar"];
 
@@ -283,7 +285,7 @@ export default function Home() {
       </main>
 
       <footer className="border-t border-black/10 bg-[#f7f7f3] px-5 py-10 lg:px-10">
-        <div className="mx-auto flex max-w-[1320px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"><BrandLogo footer /><p className="text-xs text-black/45">Your ally for wellness and performance.</p><p className="text-xs text-black/45">© 2026 ZentraFit</p></div>
+        <div className="mx-auto flex max-w-[1320px] flex-col gap-6 sm:flex-row sm:items-center sm:justify-between"><BrandLogo footer /><p className="text-xs text-black/45">Your ally for wellness and performance.</p><a href={instagramUrl} target="_blank" rel="noreferrer" className="inline-flex w-fit items-center gap-2 rounded-full bg-[#0a0a0a] px-4 py-3 text-[10px] font-black uppercase tracking-[.14em] text-white transition hover:-translate-y-0.5 hover:bg-[#a2ff00] hover:text-black"><Instagram size={15} /> Síguenos en Instagram</a><p className="text-xs text-black/45">© 2026 ZentraFit</p></div>
       </footer>
 
       {cartOpen && <CartDrawer lines={cartLines} total={cartTotal} onClose={() => setCartOpen(false)} onChange={changeQuantity} />}
