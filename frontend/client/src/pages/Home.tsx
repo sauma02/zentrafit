@@ -306,10 +306,12 @@ function ProductCard({ product, index, onAdd }: { product: StoreProduct; index: 
   return <article className="product-card group" style={{ animationDelay: `${index * 60}ms` }}>
     <div className="product-art">
       <div className="product-art-grid" />
+      <div className="product-art-media" aria-hidden={!hasGallery}>
+        {hasGallery && <img src={images[imageIndex]} alt={`${product.name} — imagen ${imageIndex + 1}`} className="product-art-image" />}
+      </div>
       <span className="product-art-label">{product.category}</span>
       <span className="product-art-symbol">{product.brand.slice(0, 1)}</span>
       <div className="product-art-shine" />
-      {hasGallery && <img src={images[imageIndex]} alt={`${product.name} — imagen ${imageIndex + 1}`} className="relative z-10 h-full w-full object-contain p-6 drop-shadow-[0_14px_18px_rgba(0,0,0,.35)]" />}
       {images.length > 1 && <>
         <button type="button" aria-label="Imagen anterior" onClick={showPrevious} className="absolute left-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-[#a2ff00] hover:text-black"><ChevronLeft size={17} /></button>
         <button type="button" aria-label="Siguiente imagen" onClick={showNext} className="absolute right-3 top-1/2 z-20 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-black/55 text-white backdrop-blur transition hover:bg-[#a2ff00] hover:text-black"><ChevronRight size={17} /></button>
