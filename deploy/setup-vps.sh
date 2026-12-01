@@ -25,7 +25,7 @@ if [[ "${DOMAIN}" == *"/"* || "${DOMAIN}" == *" "* ]]; then
 fi
 
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y git curl nginx nodejs npm python3 python3-venv python3-dev build-essential default-libmysqlclient-dev pkg-config
+DEBIAN_FRONTEND=noninteractive apt-get install -y git curl nginx nodejs python3 python3-venv python3-dev build-essential default-libmysqlclient-dev pkg-config
 
 # Vite 7 requiere Node moderno. Si la imagen Ubuntu trae una versión antigua,
 # se instala Node 22 desde NodeSource antes de ejecutar pnpm.
