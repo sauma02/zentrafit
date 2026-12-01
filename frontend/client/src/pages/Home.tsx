@@ -184,7 +184,7 @@ export default function Home() {
 
       <main>
         <section id="inicio" className="relative isolate overflow-hidden bg-[#0a0a0a] text-white">
-          <div className="absolute inset-0 bg-[url('/manus-storage/zentrafit-hero_f671d4ed.png')] bg-cover bg-center opacity-80" />
+          <div className="absolute inset-0 bg-[url('/zentrafit-hero.webp')] bg-cover bg-center opacity-80" />
           <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a] via-[#0a0a0a]/75 to-transparent" />
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_20%,rgba(162,255,0,.16),transparent_28%)]" />
           <div className="relative mx-auto grid min-h-[620px] max-w-[1320px] items-end gap-16 px-5 pb-16 pt-24 lg:grid-cols-[1.1fr_.9fr] lg:items-center lg:px-10 lg:pb-24">
