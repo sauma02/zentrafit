@@ -188,6 +188,20 @@ Confirmar que exista el archivo en `media/`, que la URL `MEDIA_URL` sea accesibl
 
 El frontend no inventa productos. Revisar que existan productos activos con variantes activas y que `GET /api/catalog/` responda correctamente.
 
+## Despliegue en Hostinger VPS
+
+El repositorio incluye `deploy/setup-vps.sh`, `deploy/nginx-zentrafit.conf` y servicios systemd para Gunicorn y el frontend. En un VPS Ubuntu nuevo se puede clonar el proyecto y ejecutar:
+
+```bash
+git clone https://github.com/sauma02/zentrafit.git /tmp/zentrafit-install
+cd /tmp/zentrafit-install
+DOMAIN=zentrafit.com WHATSAPP_NUMBER=573001234567 bash deploy/setup-vps.sh
+```
+
+El script instala dependencias, prepara Django, compila React/Vite, ejecuta migraciones, configura Nginx y activa los servicios. Los secretos se guardan fuera del repositorio en `/etc/zentrafit/zentrafit.env`. Después de apuntar el DNS, se debe activar HTTPS con Certbot. La guía completa está en [deploy/README.md](deploy/README.md).
+
+En producción se ejecuta Django con `DEBUG=false`, Gunicorn y Nginx. El frontend se sirve desde el proceso Node compilado, mientras que `/api/`, `/admin/`, `/static/` y `/media/` se enrutan al backend o a sus carpetas correspondientes.
+
 ## Validaciones
 
 ```bash

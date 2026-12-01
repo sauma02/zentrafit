@@ -1,0 +1,18 @@
+[Unit]
+Description=ZentraFit Django API (Gunicorn)
+After=network.target
+
+[Service]
+Type=simple
+User=__DEPLOY_USER__
+Group=www-data
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=/etc/zentrafit/zentrafit.env
+ExecStart=__APP_DIR__/.venv/bin/gunicorn zentrafit_project.wsgi:application --workers 3 --bind unix:/run/zentrafit/gunicorn.sock --access-logfile - --error-logfile -
+Restart=always
+RestartSec=5
+RuntimeDirectory=zentrafit
+RuntimeDirectoryMode=0755
+
+[Install]
+WantedBy=multi-user.target

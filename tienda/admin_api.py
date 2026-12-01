@@ -1,6 +1,7 @@
 import json
 import re
 
+from django.conf import settings
 from django.core.exceptions import ObjectDoesNotExist, ValidationError
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_protect
@@ -16,7 +17,8 @@ from tienda.servicios.ProductoServicio import ProductoServicio
 def _with_cors(request, response):
     origin = request.headers.get("Origin", "")
     if (
-        origin.endswith(".app.github.dev")
+        origin in getattr(settings, "CORS_ALLOWED_ORIGINS", [])
+        or origin.endswith(".app.github.dev")
         or origin.endswith(".manus.computer")
         or re.match(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$", origin)
     ):

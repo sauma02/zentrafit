@@ -3,6 +3,7 @@ import re
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import JsonResponse
@@ -27,7 +28,8 @@ def _is_allowed_origin(origin):
     return bool(
         origin
         and (
-            origin.endswith(".manus.computer")
+            origin in getattr(settings, "CORS_ALLOWED_ORIGINS", [])
+            or origin.endswith(".manus.computer")
             or origin.endswith(".app.github.dev")
             or re.match(r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$", origin)
         )
