@@ -1,0 +1,105 @@
+"""Carga inicial idempotente del catálogo comercial de ZentraFit.
+
+Uso en la VPS:
+    runuser -u zentrafit -- .venv/bin/python manage.py shell < deploy/seed_initial_catalog.py
+
+El script usa los servicios de dominio existentes. El precio es el público del
+PDF mayorista; el costo distribuidor no se expone ni se guarda en esta primera
+versión porque el modelo actual no tiene un campo privado para ese dato.
+"""
+from urllib.request import Request, urlopen
+from urllib.parse import urljoin
+import re
+
+from django.core.files.base import ContentFile
+from tienda.entidades import Categoria, Producto, VarianteProducto
+from tienda.servicios.CategoriaServicio import CategoriaServicio
+from tienda.servicios.InventarioServicio import InventarioServicio
+from tienda.servicios.ProductoServicio import ProductoServicio
+
+
+PRODUCTS = [
+    {"brand": "VITANAS", "name": "TITAN BEEF MASS", "category": "Proteínas", "size": "2", "unit": "lb", "price": 60000, "sku": "VIT-TBM-2", "source": "https://vitanas.com.co/producto/titan-beef-mass-x2-libras/", "description": "Hipercalórico a base de proteína de carne aislada e hidrolizada. Presentación de 2 lb. La ficha pública de Vitanas reporta 50 g de proteína, 161 g de carbohidratos, 8,8 g de grasa y 917 kcal por servicio; verificar sabor y etiqueta del lote antes de publicar la tabla completa."},
+    {"brand": "VITANAS", "name": "TITAN BEEF MASS", "category": "Proteínas", "size": "5", "unit": "lb", "price": 130000, "sku": "VIT-TBM-5", "source": "https://vitanas.com.co/producto/titan-beef-mass-x2-libras/", "description": "Hipercalórico a base de proteína de carne aislada e hidrolizada. Presentación de 5 lb. La información nutricional debe confirmarse con el empaque de esta presentación y sabor."},
+    {"brand": "IRON NUTRITION", "name": "CREATINA MONOHIDRATADA", "category": "Creatina", "size": "100", "unit": "servicios", "price": 130000, "sku": "IRN-CREA-100", "source": "https://tuproteina.com/products/creatina-iron-nutrition-100-servicio", "description": "Creatina monohidratada ultra pura. La ficha comercial consultada reporta 100 servicios y 5 g de creatina monohidratada por porción."},
+    {"brand": "SMART MUSCLE", "name": "PROTON GAINER", "category": "Proteínas", "size": "3", "unit": "lb", "price": 97000, "sku": "SM-PROTON-G-3", "source": "https://smartmuscle.com.co/producto/proton-hipercalorica/", "description": "Fórmula hipercalórica con proteínas, carbohidratos, creatina, HMB y omega 3. Presentación de 3 lb. La ficha consultada reporta aproximadamente 53 g de proteína, 862 kcal y 3 g de creatina por porción; revisar sabor y etiqueta."},
+    {"brand": "SMART MUSCLE", "name": "PROTON WHEY", "category": "Proteínas", "size": "2", "unit": "lb", "price": 187000, "sku": "SM-PROTON-W-2", "source": "https://smartmuscle.com.co/", "description": "Proteína whey de Smart Muscle. Presentación de 2 lb. La información nutricional exacta depende del sabor y debe validarse con la etiqueta física."},
+    {"brand": "PROSCIENCE", "name": "SMART GAINER", "category": "Proteínas", "size": "3", "unit": "lb", "price": 110000, "sku": "PSC-SMART-G-3", "source": "https://proscience.com.co/producto-tag/smart-gainer/", "description": "Ganador de peso para complementar etapas de aumento calórico. Presentación de 3 lb; sabor y tabla nutricional deben confirmarse con la referencia disponible."},
+    {"brand": "NUTRAMERICAN", "name": "BIPRO MASS", "category": "Proteínas", "size": "3", "unit": "lb", "price": 249000, "sku": "NTA-BIPRO-M-3", "source": "https://nutramerican.com/producto/bipro_mass", "description": "Proteína de suero con HMB y aminoácidos ramificados. La ficha de Nutramerican reporta 40 g de proteína por dos scoops, 1.000 mg de HMB y 7.000 mg de BCAA; revisar versión y sabor."},
+    {"brand": "INSANE LABZ", "name": "CREATINA MONOHIDRATADA", "category": "Creatina", "size": "100", "unit": "servicios", "price": 120000, "sku": "IL-CREA-100", "source": "https://insanelabz.com/products/insane-creatine", "description": "Creatina monohidratada sin sabor de Insane Labz. Presentación de 100 servicios. La composición final debe cotejarse con el empaque recibido."},
+    {"brand": "DIMETRIX", "name": "BISGLICINATO DE MAGNESIO", "category": "Bienestar", "size": "100", "unit": "cápsulas", "price": 70000, "sku": "DMT-MAG-BIS-100", "source": "https://dimetrix.com.co/", "description": "Suplemento de bisglicinato de magnesio en cápsulas. Presentación de 100 cápsulas. Verificar miligramos elementales y tabla de ingredientes en el lote físico."},
+    {"brand": "HEALTHY SPORTS", "name": "SUPER MAGNESIO", "category": "Bienestar", "size": "400", "unit": "mg · 100 cápsulas", "price": 85000, "sku": "HSP-SMAG-100", "source": "https://healthysports.com.co/", "description": "Fórmula de magnesio de Healthy Sports. Presentación de 400 mg y 100 cápsulas. La tabla nutricional debe validarse con la etiqueta de la presentación comercial."},
+    {"brand": "IMN NUTRITION", "name": "CREATINA MONOHIDRATADA", "category": "Creatina", "size": "500", "unit": "g", "price": 130000, "sku": "IMN-CREA-500", "source": "https://muscleandfitnessco.com/products/creatina-monohidratada-imn-creatina", "description": "Creatina monohidratada sin sabor en polvo. La ficha consultada reporta 500 g y aproximadamente 166 servicios de 3 g; confirmar la etiqueta del lote."},
+    {"brand": "NUTREX", "name": "CREATINE DRIVE", "category": "Creatina", "size": "60", "unit": "servicios", "price": 90000, "sku": "NTR-CD-60", "source": "https://nutrex.com/products/creatine-monohydrate", "image": "https://files.manuscdn.com/search-media/310519663931586864/3duaMXFXik2mfNUr58BhhC/NU95WmVGtDJruVo6gMQjqL.jpg", "description": "Creatina monohidratada micronizada sin sabor. Presentación de 60 servicios; la ficha oficial actual reporta 5 g por porción y 300 g por envase."},
+    {"brand": "MUSCLETECH", "name": "PLATINUM CREATINA", "category": "Creatina", "size": "90", "unit": "servicios", "price": 165000, "sku": "MST-PLAT-C-90", "source": "https://www.muscletech.com/products/platinum-100-creatine", "description": "Creatina monohidratada micronizada. La ficha oficial reporta 5 g por scoop y aproximadamente 90 servicios por envase."},
+    {"brand": "SMART NUTRITION", "name": "MASS EVOLUTION", "category": "Proteínas", "size": "2", "unit": "lb", "price": 47000, "sku": "SNT-ME-2", "source": "https://smartnutrition.com.co/", "description": "Fórmula hipercalórica Mass Evolution. Presentación de 2 lb; la tabla nutricional depende del sabor y debe confirmarse con el empaque."},
+    {"brand": "HEALTHY SPORTS", "name": "CREATINA MONOHIDRATADA", "category": "Creatina", "size": "100", "unit": "servicios", "price": 125000, "sku": "HSP-CREA-100", "source": "https://trendsport.com.co/products/creatina-healthy-sport-100-servicios", "description": "Creatina monohidratada en polvo. La ficha comercial consultada identifica 300 g y 100 servicios; confirmar la etiqueta exacta del proveedor."},
+    {"brand": "NUTREX", "name": "WHEY PROTEIN", "category": "Proteínas", "size": "2", "unit": "lb", "price": 210000, "sku": "NTR-WHEY-2", "source": "https://nutrex.com/", "description": "Proteína whey de Nutrex. Presentación de 2 lb; sabor y tabla nutricional exacta deben confirmarse con el lote disponible."},
+]
+
+
+def get_category(name):
+    category = Categoria.objects.filter(nombre__iexact=name).first()
+    if category:
+        return category
+    return CategoriaServicio.crearCategoria(name, f"Productos de la categoría {name}.")
+
+
+def fetch_image(url):
+    request = Request(url, headers={"User-Agent": "Mozilla/5.0 ZentraFit catalog importer"})
+    with urlopen(request, timeout=20) as response:
+        content_type = response.headers.get("Content-Type", "")
+        data = response.read()
+    if not content_type.startswith("image/"):
+        match = re.search(rb'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', data, re.I)
+        if not match:
+            match = re.search(rb'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', data, re.I)
+        if not match:
+            return None
+        image_url = match.group(1).decode("utf-8", "ignore")
+        request = Request(image_url, headers={"User-Agent": "Mozilla/5.0 ZentraFit catalog importer"})
+        with urlopen(request, timeout=20) as image_response:
+            data = image_response.read()
+            content_type = image_response.headers.get("Content-Type", "")
+    if not content_type.startswith("image/"):
+        return None
+    extension = "jpg"
+    if "png" in content_type:
+        extension = "png"
+    elif "webp" in content_type:
+        extension = "webp"
+    return data, extension
+
+
+for item in PRODUCTS:
+    category = get_category(item["category"])
+    product = Producto.objects.filter(marca__iexact=item["brand"], nombre__iexact=item["name"]).first()
+    if not product:
+        product = ProductoServicio.registrarProductoNuevo(category, item["name"], item["description"], item["brand"])
+    else:
+        ProductoServicio.actualizarProducto(product.idProducto, category, item["name"], item["description"], item["brand"], True)
+    variant = VarianteProducto.objects.filter(sku=item["sku"]).first()
+    if not variant:
+        variant = ProductoServicio.nuevaVarianteDeProducto(product.idProducto, item["sku"], "Sin sabor", item["size"], item["unit"], item["price"])
+    else:
+        variant = ProductoServicio.actualizarVariante(variant.varianteId, product.idProducto, item["sku"], variant.sabor, item["size"], item["unit"], item["price"], True)
+    if InventarioServicio.calcularStock(variant) == 0:
+        InventarioServicio.registrarMovimiento(variant.varianteId, "entrada", 99, "Carga inicial de catálogo", "Stock inicial solicitado: 99 unidades.")
+    if not product.imagenes.exists():
+        image_url = item.get("image")
+        try:
+            if image_url:
+                fetched = fetch_image(image_url)
+            else:
+                fetched = fetch_image(item["source"])
+            if fetched:
+                data, extension = fetched
+                ProductoServicio.asociarImagenes(product.idProducto, ContentFile(data, name=f"{item['sku'].lower()}.{extension}"), True, 0)
+                print(f"Imagen cargada: {item['sku']}")
+            else:
+                print(f"Imagen pendiente: {item['sku']}")
+        except Exception as error:
+            print(f"Imagen pendiente: {item['sku']} ({error})")
+    print(f"OK {item['sku']} | {item['brand']} {item['name']} | stock={InventarioServicio.calcularStock(variant)}")
+
+print(f"Carga finalizada: {len(PRODUCTS)} referencias procesadas.")
