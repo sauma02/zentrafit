@@ -54,7 +54,9 @@ git pull --ff-only origin main
 chown -R "${DEPLOY_USER}:www-data" "${APP_DIR}"
 
 run_as_app() {
-  runuser -u "${DEPLOY_USER}" -- bash -lc "$*"
+  # Shell no-login: algunas imágenes VPS tienen un perfil que invoca sudo,
+  # lo que rompe ejecuciones no interactivas aunque el proceso sea root.
+  runuser -u "${DEPLOY_USER}" -- env HOME="/home/${DEPLOY_USER}" bash -c "$*"
 }
 
 run_as_app "python3 -m venv '${APP_DIR}/.venv'"
@@ -81,9 +83,11 @@ DJANGO_DEFAULT_FROM_EMAIL=no-reply@${DOMAIN}
 DJANGO_SECURE_HSTS_SECONDS=31536000
 EOF
   chmod 640 "${ENV_FILE}"
-  chown root:www-data "${ENV_FILE}"
+  chown "root:${DEPLOY_USER}" "${ENV_FILE}"
   echo "Se creó ${ENV_FILE}. Configura aquí el backend de correo antes de usar facturas."
 fi
+chmod 640 "${ENV_FILE}"
+chown "root:${DEPLOY_USER}" "${ENV_FILE}"
 
 # El frontend solo recibe valores públicos y por eso se escribe dentro del proyecto.
 cat > "${APP_DIR}/frontend/.env.production" <<EOF
