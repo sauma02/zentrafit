@@ -86,7 +86,7 @@ Crear `frontend/.env.local` (no subirlo a GitHub):
 ```env
 VITE_DJANGO_BASE_URL=https://TU-URL-DEL-PUERTO-8000.app.github.dev
 VITE_PREVIEW_MODE=false
-VITE_WHATSAPP_NUMBER=573001234567
+VITE_WHATSAPP_NUMBER=573054794176
 ```
 
 `VITE_DJANGO_BASE_URL` es la URL pública del backend; `VITE_PREVIEW_MODE` debe ser `false` para catálogo, carrito y pedidos reales; `VITE_WHATSAPP_NUMBER` usa formato internacional, solo dígitos y sin `+`, espacios ni guiones.
@@ -195,7 +195,7 @@ El repositorio incluye `deploy/setup-vps.sh`, `deploy/nginx-zentrafit.conf` y se
 ```bash
 git clone https://github.com/sauma02/zentrafit.git /tmp/zentrafit-install
 cd /tmp/zentrafit-install
-DOMAIN=zentrafit.com WHATSAPP_NUMBER=573001234567 bash deploy/setup-vps.sh
+DOMAIN=www.zentrafit.com WHATSAPP_NUMBER=573054794176 bash deploy/setup-vps.sh
 ```
 
 El script instala dependencias, prepara Django, compila React/Vite, ejecuta migraciones, configura Nginx y activa los servicios. Los secretos se guardan fuera del repositorio en `/etc/zentrafit/zentrafit.env`. Después de apuntar el DNS, se debe activar HTTPS con Certbot. La guía completa está en [deploy/README.md](deploy/README.md).

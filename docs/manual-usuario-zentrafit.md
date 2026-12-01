@@ -55,7 +55,7 @@ Crea `frontend/.env.local`:
 ```env
 VITE_DJANGO_BASE_URL=https://TU-URL-DEL-PUERTO-8000.app.github.dev
 VITE_PREVIEW_MODE=false
-VITE_WHATSAPP_NUMBER=573001234567
+VITE_WHATSAPP_NUMBER=573054794176
 ```
 
 Después de modificarlo, detén y vuelve a iniciar Vite. No publiques este archivo si contiene valores privados.

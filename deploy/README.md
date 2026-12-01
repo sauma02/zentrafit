@@ -18,10 +18,10 @@ rm -rf /tmp/zentrafit-install
 mkdir -p /tmp/zentrafit-install
 git clone https://github.com/sauma02/zentrafit.git /tmp/zentrafit-install
 cd /tmp/zentrafit-install
-DOMAIN=zentrafit.com WHATSAPP_NUMBER=573001234567 bash deploy/setup-vps.sh
+DOMAIN=www.zentrafit.com WHATSAPP_NUMBER=573054794176 bash deploy/setup-vps.sh
 ```
 
-Sustituye `zentrafit.com` y `573001234567` por tus valores reales. El dominio se escribe sin `https://` y el teléfono se escribe con código de país, solo dígitos.
+El dominio público elegido es `www.zentrafit.com` y el WhatsApp empresarial configurado es `+573054794176`. El dominio se escribe sin `https://` y el teléfono se escribe con código de país, solo dígitos. El instalador también autoriza `zentrafit.com` como dominio alternativo.
 
 El script:
 
@@ -37,14 +37,14 @@ El script:
 
 ## HTTPS
 
-Después de apuntar el DNS del dominio a la IP del VPS y comprobar que el puerto 80 responde, instala Certbot:
+Después de apuntar el DNS de ambos nombres a la IP del VPS y comprobar que el puerto 80 responde, instala Certbot:
 
 ```bash
 apt install -y certbot python3-certbot-nginx
-certbot --nginx -d zentrafit.com -d www.zentrafit.com
+certbot --nginx -d www.zentrafit.com -d zentrafit.com
 ```
 
-El frontend ya se construye con `VITE_DJANGO_BASE_URL=https://zentrafit.com`. Si el dominio cambia, vuelve a ejecutar el script con el nuevo valor para reconstruirlo.
+El frontend se construye con `VITE_DJANGO_BASE_URL=https://www.zentrafit.com`. Si el dominio cambia, vuelve a ejecutar el script con el nuevo valor para reconstruirlo.
 
 ## Crear el administrador Django
 
@@ -56,10 +56,10 @@ runuser -u zentrafit -- .venv/bin/python manage.py createsuperuser
 Rutas después de activar HTTPS:
 
 ```text
-https://zentrafit.com/
-https://zentrafit.com/admin-dashboard
-https://zentrafit.com/admin/
-https://zentrafit.com/api/catalog/
+https://www.zentrafit.com/
+https://www.zentrafit.com/admin-dashboard
+https://www.zentrafit.com/admin/
+https://www.zentrafit.com/api/catalog/
 ```
 
 El dashboard React es `/admin-dashboard`. El administrador nativo de Django es `/admin/`.
@@ -80,6 +80,66 @@ systemctl restart zentrafit-gunicorn
 ```
 
 Las variables `VITE_*` no son secretas: se incrustan en el JavaScript público. Nunca pongas claves privadas en ellas.
+
+## Migración posterior a MySQL
+
+La instalación inicial mantiene SQLite para reducir la complejidad del primer despliegue. La configuración de Django ya admite MySQL mediante `mysqlclient`, pero la migración debe hacerse con una copia de seguridad y una ventana de mantenimiento.
+
+### 1. Crear la base de datos y el usuario
+
+En MySQL, crea una base con codificación `utf8mb4`, un usuario exclusivo para ZentraFit y permisos únicamente sobre esa base. No guardes la contraseña en GitHub.
+
+### 2. Exportar los datos de Django
+
+Antes de cambiar el motor, detén temporalmente Gunicorn y exporta los datos desde SQLite:
+
+```bash
+systemctl stop zentrafit-gunicorn
+cd /opt/zentrafit
+runuser -u zentrafit -- .venv/bin/python manage.py dumpdata \
+  --natural-foreign --natural-primary \
+  --exclude contenttypes --exclude auth.permission \
+  --indent 2 > /tmp/zentrafit-data.json
+```
+
+Las imágenes no están dentro del JSON: conserva `/opt/zentrafit/media/` y respáldalo por separado.
+
+### 3. Activar MySQL en el entorno privado
+
+Edita `/etc/zentrafit/zentrafit.env` y añade:
+
+```env
+DJANGO_DB_ENGINE=mysql
+DJANGO_DB_NAME=zentrafit
+DJANGO_DB_USER=zentrafit
+DJANGO_DB_PASSWORD=CONTRASEÑA_REAL
+DJANGO_DB_HOST=127.0.0.1
+DJANGO_DB_PORT=3306
+```
+
+Si MySQL está en otro servidor, usa su host privado y permite únicamente la IP del VPS en el firewall.
+
+### 4. Crear tablas e importar datos
+
+Con el servicio detenido, ejecuta:
+
+```bash
+cd /opt/zentrafit
+set -a && source /etc/zentrafit/zentrafit.env && set +a
+runuser -u zentrafit -- .venv/bin/python manage.py migrate
+runuser -u zentrafit -- .venv/bin/python manage.py loaddata /tmp/zentrafit-data.json
+runuser -u zentrafit -- .venv/bin/python manage.py collectstatic --noinput
+```
+
+Comprueba productos, categorías, pedidos, usuarios e imágenes antes de volver a abrir el sitio:
+
+```bash
+systemctl start zentrafit-gunicorn
+systemctl restart zentrafit-frontend nginx
+systemctl status zentrafit-gunicorn zentrafit-frontend nginx
+```
+
+Después valida `/api/catalog/`, el dashboard, la creación de pedidos y la carga de nuevas imágenes. No borres `db.sqlite3` hasta confirmar que la migración fue correcta.
 
 ## Actualizar una versión publicada
 
@@ -103,8 +163,8 @@ systemctl status zentrafit-gunicorn zentrafit-frontend nginx
 journalctl -u zentrafit-gunicorn -n 100 --no-pager
 journalctl -u zentrafit-frontend -n 100 --no-pager
 nginx -t
-curl -I https://zentrafit.com/
-curl -I https://zentrafit.com/api/catalog/
+curl -I https://www.zentrafit.com/
+curl -I https://www.zentrafit.com/api/catalog/
 ```
 
 Si el storefront funciona pero el catálogo no carga, revisa primero `VITE_DJANGO_BASE_URL`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS` y los logs de Gunicorn. Si las imágenes no aparecen, revisa los permisos de `/opt/zentrafit/media/` y la ubicación `MEDIA_ROOT`.

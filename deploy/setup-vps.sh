@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # Uso:
-#   sudo DOMAIN=zentrafit.com WHATSAPP_NUMBER=573001234567 ./deploy/setup-vps.sh
+#   sudo DOMAIN=www.zentrafit.com WHATSAPP_NUMBER=573054794176 ./deploy/setup-vps.sh
 # El script no recibe contraseñas ni secretos por argumentos; genera la SECRET_KEY
 # localmente y deja el archivo de entorno fuera del repositorio.
 
@@ -11,8 +11,9 @@ if [[ "${EUID}" -ne 0 ]]; then
   exit 1
 fi
 
-DOMAIN="${DOMAIN:?Define DOMAIN, por ejemplo DOMAIN=zentrafit.com}"
+DOMAIN="${DOMAIN:?Define DOMAIN, por ejemplo DOMAIN=www.zentrafit.com}"
 WHATSAPP_NUMBER="${WHATSAPP_NUMBER:?Define WHATSAPP_NUMBER en formato internacional}"
+ROOT_DOMAIN="${DOMAIN#www.}"
 APP_DIR="${APP_DIR:-/opt/zentrafit}"
 DEPLOY_USER="${DEPLOY_USER:-zentrafit}"
 ENV_DIR="/etc/zentrafit"
@@ -24,7 +25,7 @@ if [[ "${DOMAIN}" == *"/"* || "${DOMAIN}" == *" "* ]]; then
 fi
 
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y git curl nginx nodejs npm python3 python3-venv python3-dev build-essential
+DEBIAN_FRONTEND=noninteractive apt-get install -y git curl nginx nodejs npm python3 python3-venv python3-dev build-essential default-libmysqlclient-dev pkg-config
 
 # Vite 7 requiere Node moderno. Si la imagen Ubuntu trae una versión antigua,
 # se instala Node 22 desde NodeSource antes de ejecutar pnpm.
@@ -71,9 +72,9 @@ PY
   cat > "${ENV_FILE}" <<EOF
 DJANGO_DEBUG=false
 ZENTRAFIT_SECRET_KEY=${SECRET_KEY}
-DJANGO_ALLOWED_HOSTS=${DOMAIN},www.${DOMAIN}
-DJANGO_CSRF_TRUSTED_ORIGINS=https://${DOMAIN},https://www.${DOMAIN}
-DJANGO_CORS_ALLOWED_ORIGINS=https://${DOMAIN},https://www.${DOMAIN}
+DJANGO_ALLOWED_HOSTS=${ROOT_DOMAIN},www.${ROOT_DOMAIN}
+DJANGO_CSRF_TRUSTED_ORIGINS=https://${ROOT_DOMAIN},https://www.${ROOT_DOMAIN}
+DJANGO_CORS_ALLOWED_ORIGINS=https://${ROOT_DOMAIN},https://www.${ROOT_DOMAIN}
 DJANGO_EMAIL_BACKEND=django.core.mail.backends.console.EmailBackend
 DJANGO_DEFAULT_FROM_EMAIL=no-reply@${DOMAIN}
 DJANGO_SECURE_HSTS_SECONDS=31536000
@@ -95,7 +96,7 @@ chmod 640 "${APP_DIR}/frontend/.env.production"
 run_as_app "cd '${APP_DIR}/frontend' && pnpm install --frozen-lockfile && pnpm build"
 run_as_app "cd '${APP_DIR}' && set -a && source '${ENV_FILE}' && set +a && '${APP_DIR}/.venv/bin/python' manage.py migrate && '${APP_DIR}/.venv/bin/python' manage.py collectstatic --noinput && '${APP_DIR}/.venv/bin/python' manage.py check --deploy"
 
-sed -e "s|__DOMAIN__|${DOMAIN}|g" -e "s|__APP_DIR__|${APP_DIR}|g" "${APP_DIR}/deploy/nginx-zentrafit.conf" > /etc/nginx/sites-available/zentrafit
+sed -e "s|__DOMAIN__|${DOMAIN}|g" -e "s|__ROOT_DOMAIN__|${ROOT_DOMAIN}|g" -e "s|__APP_DIR__|${APP_DIR}|g" "${APP_DIR}/deploy/nginx-zentrafit.conf" > /etc/nginx/sites-available/zentrafit
 sed -e "s|__DEPLOY_USER__|${DEPLOY_USER}|g" -e "s|__APP_DIR__|${APP_DIR}|g" "${APP_DIR}/deploy/zentrafit-gunicorn.service" > /etc/systemd/system/zentrafit-gunicorn.service
 sed -e "s|__DEPLOY_USER__|${DEPLOY_USER}|g" -e "s|__APP_DIR__|${APP_DIR}|g" "${APP_DIR}/deploy/zentrafit-frontend.service" > /etc/systemd/system/zentrafit-frontend.service
 
