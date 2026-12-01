@@ -41,6 +41,7 @@ fi
 mkdir -p "${APP_DIR}" "${ENV_DIR}"
 chown -R "${DEPLOY_USER}:www-data" "${APP_DIR}"
 chmod 750 "${ENV_DIR}"
+git config --global --add safe.directory "${APP_DIR}"
 
 if [[ ! -d "${APP_DIR}/.git" ]]; then
   git clone https://github.com/sauma02/zentrafit.git "${APP_DIR}"
