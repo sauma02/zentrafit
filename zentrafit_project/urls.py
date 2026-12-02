@@ -39,6 +39,7 @@ urlpatterns = [
     path("api/admin/orders/", admin_api.orders, name="api_admin_orders"),
     path("api/admin/orders/<str:order_id>/invoice/", admin_api.generate_invoice, name="api_admin_generate_invoice"),
     path("api/admin/orders/<str:order_id>/invoice/send/", admin_api.send_invoice, name="api_admin_send_invoice"),
+    path("api/admin/orders/<str:order_id>/invoice/download/", admin_api.download_invoice, name="api_admin_download_invoice"),
     path('', views.vistaCatalogo, name='catalogo'),
     path('carrito/add/<str:varianteId>/', views.agregarAlCarritoVista, name='agregar_carrito'),
 ]

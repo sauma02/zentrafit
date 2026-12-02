@@ -108,6 +108,25 @@ export const djangoApi = {
   async sendAdminInvoice(orderId: string) {
     return adminRequest<{ status: string; email: string }>(`/api/admin/orders/${encodeURIComponent(orderId)}/invoice/send/`, { method: "POST", body: JSON.stringify({}) });
   },
+  async downloadAdminInvoice(orderId: string) {
+    await ensureCsrf();
+    const url = joinUrl(baseUrl, `/api/admin/orders/${encodeURIComponent(orderId)}/invoice/download/`);
+    const response = await fetch(url, { credentials: "include", headers: { Accept: "application/pdf" } });
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.detail || `Django respondió ${response.status}.`);
+    }
+    const blob = await response.blob();
+    const contentDisposition = response.headers.get("Content-Disposition") || "";
+    const filename = contentDisposition.match(/filename="?([^";]+)"?/i)?.[1] || `factura-${orderId}.pdf`;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(link.href);
+  },
   async createAdminCategory(payload: Record<string, unknown>) { return adminRequest("/api/admin/categories/", { method: "POST", body: JSON.stringify(payload) }); },
   async createAdminProduct(payload: Record<string, unknown>) { return adminRequest("/api/admin/products/", { method: "POST", body: JSON.stringify(payload) }); },
   async createAdminVariant(payload: Record<string, unknown>) { return adminRequest("/api/admin/variants/", { method: "POST", body: JSON.stringify(payload) }); },

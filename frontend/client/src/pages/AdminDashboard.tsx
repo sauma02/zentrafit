@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Boxes, CheckCircle2, ChevronRight, ClipboardList, Images, LayoutDashboard, LogOut, PackagePlus, Plus, RefreshCw, ShieldAlert, Tag, X } from "lucide-react";
+import { AlertTriangle, Boxes, CheckCircle2, ChevronRight, ClipboardList, Download, Images, LayoutDashboard, LogOut, PackagePlus, Plus, RefreshCw, ShieldAlert, Tag, X } from "lucide-react";
 import { toast } from "sonner";
 import { djangoApi, type AdminCategory, type AdminInventory, type AdminOrder, type AdminOverview, type AdminProduct } from "@/lib/djangoApi";
 
@@ -110,12 +110,11 @@ function Orders({ orders }: { orders: AdminOrder[] }) {
 }
 
 function InvoiceActions({ orderId, email }: { orderId: string; email: string }) {
-  // Estas acciones quedan preparadas para los endpoints de factura que se
-  // implementarán en Django; no se genera ningún documento desde React.
   const [invoiceNumber, setInvoiceNumber] = useState("");
   const [generated, setGenerated] = useState(false);
   const [busy, setBusy] = useState(false);
   const generate = async () => { setBusy(true); try { const invoice = await djangoApi.generateAdminInvoice(orderId); setInvoiceNumber(invoice.number); setGenerated(true); toast.success(`Factura ${invoice.number} generada.`); } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo generar la factura."); } finally { setBusy(false); } };
   const send = async () => { setBusy(true); try { await djangoApi.sendAdminInvoice(orderId); toast.success(`Factura enviada a ${email}.`); } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo enviar la factura."); } finally { setBusy(false); } };
-  return <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4"><button type="button" disabled={busy} onClick={generate} className="rounded-full bg-[#a2ff00] px-4 py-2 text-[10px] font-black uppercase tracking-[.12em] text-black disabled:opacity-50">{busy ? "Procesando..." : generated ? `Factura ${invoiceNumber}` : "Generar factura"}</button><button type="button" disabled={busy || !generated} onClick={send} className="rounded-full border border-white/15 px-4 py-2 text-[10px] font-black uppercase tracking-[.12em] text-white/70 hover:border-white hover:text-white disabled:cursor-not-allowed disabled:opacity-30">Enviar al correo</button>{generated && <span className="text-[10px] text-white/35">Documento interno listo</span>}</div>;
+  const download = async () => { setBusy(true); try { await djangoApi.downloadAdminInvoice(orderId); setGenerated(true); toast.success("Factura descargada."); } catch (error) { toast.error(error instanceof Error ? error.message : "No se pudo descargar la factura."); } finally { setBusy(false); } };
+  return <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-4"><button type="button" disabled={busy} onClick={generate} className="rounded-full bg-[#a2ff00] px-4 py-2 text-[10px] font-black uppercase tracking-[.12em] text-black disabled:opacity-50">{busy ? "Procesando..." : generated ? `Factura ${invoiceNumber || "lista"}` : "Generar factura"}</button><button type="button" disabled={busy} onClick={download} className="flex items-center gap-2 rounded-full border border-[#a2ff00]/50 px-4 py-2 text-[10px] font-black uppercase tracking-[.12em] text-[#a2ff00] hover:bg-[#a2ff00] hover:text-black disabled:cursor-not-allowed disabled:opacity-50"><Download size={13} /> Descargar PDF</button><button type="button" disabled={busy || !generated} onClick={send} className="rounded-full border border-white/15 px-4 py-2 text-[10px] font-black uppercase tracking-[.12em] text-white/70 hover:border-white hover:text-white disabled:cursor-not-allowed disabled:opacity-30">Enviar al correo</button>{generated && <span className="text-[10px] text-white/35">Documento interno listo</span>}</div>;
 }

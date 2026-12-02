@@ -143,6 +143,8 @@ POST /api/admin/orders/<id>/invoice/send/
 
 El primer endpoint genera de forma idempotente una factura interna y la guarda en SQLite mediante `FacturaServicio`. Al pulsarlo varias veces para el mismo pedido se reutiliza el mismo documento. El segundo endpoint devuelve `501 email_pending` porque aún no hay proveedor de correo configurado. El documento incluye número de pedido, fecha, cliente, productos, cantidades, subtotales, total y datos de contacto. Antes de usarlo como documento fiscal se deben validar los requisitos contables y legales aplicables.
 
+Desde la pestaña **Pedidos**, el botón **Descargar PDF** genera o recupera la factura interna y descarga un archivo PDF con la información del pedido. El documento incluye una advertencia visible de que no es una factura electrónica validada por DIAN.
+
 ## API principal
 
 ```text
@@ -171,6 +173,7 @@ Las operaciones que modifican datos usan cookies de sesión y protección CSRF. 
 | `/api/admin/orders/` | `GET/PATCH` | Listar o actualizar pedidos |
 | `/api/admin/orders/<id>/invoice/` | `POST` | Generar o recuperar factura interna |
 | `/api/admin/orders/<id>/invoice/send/` | `POST` | Preparar envío; devuelve `email_pending` hasta configurar correo |
+| `/api/admin/orders/<id>/invoice/download/` | `GET` | Descargar la factura interna como PDF |
 
 ## Debugging rápido
 
