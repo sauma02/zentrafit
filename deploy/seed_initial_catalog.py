@@ -28,15 +28,26 @@ PRODUCTS = [
     {"brand": "PROSCIENCE", "name": "SMART GAINER", "category": "Proteínas", "size": "3", "unit": "lb", "price": 110000, "sku": "PSC-SMART-G-3", "source": "https://proscience.com.co/producto-tag/smart-gainer/", "description": "Ganador de peso para complementar etapas de aumento calórico. Presentación de 3 lb; sabor y tabla nutricional deben confirmarse con la referencia disponible."},
     {"brand": "NUTRAMERICAN", "name": "BIPRO MASS", "category": "Proteínas", "size": "3", "unit": "lb", "price": 249000, "sku": "NTA-BIPRO-M-3", "source": "https://nutramerican.com/producto/bipro_mass", "description": "Proteína de suero con HMB y aminoácidos ramificados. La ficha de Nutramerican reporta 40 g de proteína por dos scoops, 1.000 mg de HMB y 7.000 mg de BCAA; revisar versión y sabor."},
     {"brand": "INSANE LABZ", "name": "CREATINA MONOHIDRATADA", "category": "Creatina", "size": "100", "unit": "servicios", "price": 120000, "sku": "IL-CREA-100", "source": "https://insanelabz.com/products/insane-creatine", "description": "Creatina monohidratada sin sabor de Insane Labz. Presentación de 100 servicios. La composición final debe cotejarse con el empaque recibido."},
-    {"brand": "DIMETRIX", "name": "BISGLICINATO DE MAGNESIO", "category": "Bienestar", "size": "100", "unit": "cápsulas", "price": 70000, "sku": "DMT-MAG-BIS-100", "source": "https://dimetrix.com.co/", "description": "Suplemento de bisglicinato de magnesio en cápsulas. Presentación de 100 cápsulas. Verificar miligramos elementales y tabla de ingredientes en el lote físico."},
-    {"brand": "HEALTHY SPORTS", "name": "SUPER MAGNESIO", "category": "Bienestar", "size": "400", "unit": "mg · 100 cápsulas", "price": 85000, "sku": "HSP-SMAG-100", "source": "https://healthysports.com.co/", "description": "Fórmula de magnesio de Healthy Sports. Presentación de 400 mg y 100 cápsulas. La tabla nutricional debe validarse con la etiqueta de la presentación comercial."},
-    {"brand": "IMN NUTRITION", "name": "CREATINA MONOHIDRATADA", "category": "Creatina", "size": "500", "unit": "g", "price": 130000, "sku": "IMN-CREA-500", "source": "https://muscleandfitnessco.com/products/creatina-monohidratada-imn-creatina", "description": "Creatina monohidratada sin sabor en polvo. La ficha consultada reporta 500 g y aproximadamente 166 servicios de 3 g; confirmar la etiqueta del lote."},
     {"brand": "NUTREX", "name": "CREATINE DRIVE", "category": "Creatina", "size": "60", "unit": "servicios", "price": 90000, "sku": "NTR-CD-60", "source": "https://nutrex.com/products/creatine-monohydrate", "image": "https://files.manuscdn.com/search-media/310519663931586864/3duaMXFXik2mfNUr58BhhC/NU95WmVGtDJruVo6gMQjqL.jpg", "description": "Creatina monohidratada micronizada sin sabor. Presentación de 60 servicios; la ficha oficial actual reporta 5 g por porción y 300 g por envase."},
     {"brand": "MUSCLETECH", "name": "PLATINUM CREATINA", "category": "Creatina", "size": "90", "unit": "servicios", "price": 165000, "sku": "MST-PLAT-C-90", "source": "https://www.muscletech.com/products/platinum-100-creatine", "description": "Creatina monohidratada micronizada. La ficha oficial reporta 5 g por scoop y aproximadamente 90 servicios por envase."},
     {"brand": "SMART NUTRITION", "name": "MASS EVOLUTION", "category": "Proteínas", "size": "2", "unit": "lb", "price": 47000, "sku": "SNT-ME-2", "source": "https://smartnutrition.com.co/", "description": "Fórmula hipercalórica Mass Evolution. Presentación de 2 lb; la tabla nutricional depende del sabor y debe confirmarse con el empaque."},
     {"brand": "HEALTHY SPORTS", "name": "CREATINA MONOHIDRATADA", "category": "Creatina", "size": "100", "unit": "servicios", "price": 125000, "sku": "HSP-CREA-100", "source": "https://trendsport.com.co/products/creatina-healthy-sport-100-servicios", "description": "Creatina monohidratada en polvo. La ficha comercial consultada identifica 300 g y 100 servicios; confirmar la etiqueta exacta del proveedor."},
     {"brand": "NUTREX", "name": "WHEY PROTEIN", "category": "Proteínas", "size": "2", "unit": "lb", "price": 210000, "sku": "NTR-WHEY-2", "source": "https://nutrex.com/", "description": "Proteína whey de Nutrex. Presentación de 2 lb; sabor y tabla nutricional exacta deben confirmarse con el lote disponible."},
 ]
+
+# Lista blanca comercial solicitada por ZentraFit. Las marcas incluidas aquí
+# pueden tener productos activos; cualquier otra marca se desactiva al final
+# para evitar que una carga parcial deje referencias fuera del alcance.
+ALLOWED_BRANDS = {
+    re.sub(r"[^A-Z0-9]", "", brand.upper())
+    for brand in {
+        "INSANE LABZ", "INTEGRALMEDICA", "HEALTHY SPORTS", "NUTRAMERICAN",
+        "IRON NUTRITION", "SMART NUTRITION", "MUSCLETECH", "NATURESBEST",
+        "NUTREX", "OPTIMUM NUTRITION", "PROSCIENCE", "TNT NUTRITION",
+        "SMART MUSCLE", "VITANAS", "MUSCLEMEDS", "DYMATIZE", "FITMAFIA",
+        "HARDSUPPS", "DRAGON PHARMA",
+    }
+}
 
 
 def get_category(name):
@@ -78,12 +89,13 @@ def fetch_image(url):
 
 for item in PRODUCTS:
     category = get_category(item["category"])
-    product = Producto.objects.filter(marca__iexact=item["brand"], nombre__iexact=item["name"]).first()
+    existing_variant = VarianteProducto.objects.filter(sku=item["sku"]).select_related("idProducto").first()
+    product = existing_variant.idProducto if existing_variant else Producto.objects.filter(marca__iexact=item["brand"], nombre__iexact=item["name"]).first()
     if not product:
         product = ProductoServicio.registrarProductoNuevo(category, item["name"], item["description"], item["brand"])
     else:
         ProductoServicio.actualizarProducto(product.idProducto, category, item["name"], item["description"], item["brand"], True)
-    variant = VarianteProducto.objects.filter(sku=item["sku"]).first()
+    variant = existing_variant or VarianteProducto.objects.filter(sku=item["sku"]).first()
     if not variant:
         variant = ProductoServicio.nuevaVarianteDeProducto(product.idProducto, item["sku"], "Sin sabor", item["size"], item["unit"], item["price"])
     else:
@@ -106,5 +118,15 @@ for item in PRODUCTS:
         except Exception as error:
             print(f"Imagen pendiente: {item['sku']} ({error})")
     print(f"OK {item['sku']} | {item['brand']} {item['name']} | stock={InventarioServicio.calcularStock(variant)}")
+
+# Desactivar referencias fuera de la lista blanca. Esto también limpia de forma
+# segura registros históricos como Dimetrix o Healthy America sin borrarlos.
+for product in Producto.objects.filter(activo=True):
+    normalized_brand = re.sub(r"[^A-Z0-9]", "", (product.marca or "").upper())
+    if normalized_brand not in ALLOWED_BRANDS:
+        product.activo = False
+        product.save(update_fields=["activo"])
+        product.variantes.update(activo=False)
+        print(f"Desactivada marca fuera de lista: {product.marca} / {product.nombre}")
 
 print(f"Carga finalizada: {len(PRODUCTS)} referencias procesadas.")

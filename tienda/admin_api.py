@@ -368,11 +368,11 @@ def download_invoice(request, order_id):
         [Paragraph(f"<b>Correo:</b> {client.get('email', '')}", styles["Normal"]), Paragraph(f"<b>Ciudad:</b> {client.get('ciudad', '')}", styles["Normal"])],
     ], colWidths=[90 * mm, 70 * mm], style=TableStyle([("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#dddddd")), ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#eeeeee")), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("PADDING", (0, 0), (-1, -1), 6)])))
     story.append(Spacer(1, 14))
-    rows = [[Paragraph("Producto", styles["Normal"]), Paragraph("SKU", styles["Normal"]), Paragraph("Cant.", styles["Normal"]), Paragraph("Valor", styles["ZentraRight"])]]
+    rows = [[Paragraph("Producto", styles["Normal"]), Paragraph("SKU", styles["Normal"]), Paragraph("Cant.", styles["ZentraRight"])]]
     for item in detail.get("items", []):
-        rows.append([Paragraph(str(item.get("nombre", "")), styles["Normal"]), Paragraph(str(item.get("sku", "")), styles["Normal"]), Paragraph(str(item.get("cantidad", "")), styles["Normal"]), Paragraph(f"$ {item.get('subtotal', '0')}", styles["ZentraRight"])])
-    rows.append(["", "", Paragraph("<b>Total del pedido</b>", styles["ZentraRight"]), Paragraph(f"<b>$ {invoice.total}</b>", styles["ZentraRight"])])
-    story.append(Table(rows, colWidths=[75 * mm, 35 * mm, 20 * mm, 30 * mm], repeatRows=1, style=TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eaffb5")), ("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.HexColor("#77b800")), ("GRID", (0, 0), (-1, -2), 0.25, colors.HexColor("#dddddd")), ("SPAN", (0, -1), (1, -1)), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("PADDING", (0, 0), (-1, -1), 6)])))
+        rows.append([Paragraph(str(item.get("nombre", "")), styles["Normal"]), Paragraph(str(item.get("sku", "")), styles["Normal"]), Paragraph(str(item.get("cantidad", "")), styles["ZentraRight"])])
+    rows.append(["", Paragraph("<b>Total del pedido</b>", styles["ZentraRight"]), Paragraph(f"<b>$ {invoice.total}</b>", styles["ZentraRight"])])
+    story.append(Table(rows, colWidths=[90 * mm, 40 * mm, 30 * mm], repeatRows=1, style=TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eaffb5")), ("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.HexColor("#77b800")), ("GRID", (0, 0), (-1, -2), 0.25, colors.HexColor("#dddddd")), ("SPAN", (0, -1), (0, -1)), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("PADDING", (0, 0), (-1, -1), 6)])))
     note = "El valor total del pedido incluye el envío."
     if audience == "internal":
         note += " Esta copia es para control administrativo de ZentraFit."
