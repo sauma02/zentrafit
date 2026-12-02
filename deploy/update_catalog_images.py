@@ -8,6 +8,7 @@ son blancos y elimina únicamente la región blanca conectada al exterior.
 """
 from collections import deque
 from io import BytesIO
+from pathlib import Path
 from urllib.request import Request, urlopen
 
 from PIL import Image
@@ -17,7 +18,7 @@ from tienda.entidades import VarianteProducto
 from tienda.servicios.ProductoServicio import ProductoServicio
 
 PROTON_SKU = "SM-PROTON-W-2"
-PROTON_IMAGE_URL = "https://files.manuscdn.com/search-media/310519663931586864/3duaMXFXik2mfNUr58BhhC/MPhGcZhJ0feP.webp"
+PROTON_IMAGE_ASSET = Path(__file__).resolve().parent / "assets" / "smart-muscle-proton-whey-2lb.webp"
 
 
 def fetch(url):
@@ -85,7 +86,7 @@ def replace_product(product_id, data, filename):
 
 # Proton Whey: reemplaza expresamente la imagen anterior, que era un combo.
 proton = VarianteProducto.objects.select_related("idProducto").get(sku=PROTON_SKU)
-proton_png = to_transparent_png(fetch(PROTON_IMAGE_URL))
+proton_png = to_transparent_png(PROTON_IMAGE_ASSET.read_bytes())
 if proton_png:
     replace_product(proton.idProducto.idProducto, proton_png, "sm-proton-w-2.png")
     print("Imagen corregida: SM-PROTON-W-2")
