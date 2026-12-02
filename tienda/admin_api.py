@@ -349,13 +349,17 @@ def download_invoice(request, order_id):
     from reportlab.lib.units import mm
     from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
+    audience = request.GET.get("audience", "client").lower()
+    if audience not in {"client", "internal"}:
+        return JsonResponse({"detail": "audience debe ser client o internal."}, status=400)
+    copy_label = "COPIA PARA CLIENTE" if audience == "client" else "COPIA ADMINISTRATIVA"
     response = HttpResponse(content_type="application/pdf")
-    response["Content-Disposition"] = f'attachment; filename="{invoice.numeroFactura}.pdf"'
+    response["Content-Disposition"] = f'attachment; filename="{invoice.numeroFactura}-{audience}.pdf"'
     document = SimpleDocTemplate(response, pagesize=letter, rightMargin=18 * mm, leftMargin=18 * mm, topMargin=16 * mm, bottomMargin=16 * mm)
     styles = getSampleStyleSheet()
     styles.add(ParagraphStyle(name="ZentraTitle", parent=styles["Title"], alignment=TA_CENTER, textColor=colors.HexColor("#77b800")))
     styles.add(ParagraphStyle(name="ZentraRight", parent=styles["Normal"], alignment=TA_RIGHT))
-    story = [Paragraph("ZentraFit", styles["ZentraTitle"]), Paragraph("DOCUMENTO INTERNO — NO ES FACTURA ELECTRÓNICA DIAN", styles["ZentraRight"]), Spacer(1, 8)]
+    story = [Paragraph("ZentraFit", styles["ZentraTitle"]), Paragraph(f"{copy_label} — DOCUMENTO NO VALIDADO POR DIAN", styles["ZentraRight"]), Spacer(1, 8)]
     detail = invoice.detalle or {}
     client = detail.get("cliente", {})
     story.append(Table([
@@ -364,11 +368,14 @@ def download_invoice(request, order_id):
         [Paragraph(f"<b>Correo:</b> {client.get('email', '')}", styles["Normal"]), Paragraph(f"<b>Ciudad:</b> {client.get('ciudad', '')}", styles["Normal"])],
     ], colWidths=[90 * mm, 70 * mm], style=TableStyle([("BOX", (0, 0), (-1, -1), 0.5, colors.HexColor("#dddddd")), ("INNERGRID", (0, 0), (-1, -1), 0.25, colors.HexColor("#eeeeee")), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("PADDING", (0, 0), (-1, -1), 6)])))
     story.append(Spacer(1, 14))
-    rows = [[Paragraph("Producto", styles["Normal"]), Paragraph("SKU", styles["Normal"]), Paragraph("Cant.", styles["Normal"]), Paragraph("Subtotal", styles["ZentraRight"])]]
+    rows = [[Paragraph("Producto", styles["Normal"]), Paragraph("SKU", styles["Normal"]), Paragraph("Cant.", styles["Normal"]), Paragraph("Valor", styles["ZentraRight"])]]
     for item in detail.get("items", []):
         rows.append([Paragraph(str(item.get("nombre", "")), styles["Normal"]), Paragraph(str(item.get("sku", "")), styles["Normal"]), Paragraph(str(item.get("cantidad", "")), styles["Normal"]), Paragraph(f"$ {item.get('subtotal', '0')}", styles["ZentraRight"])])
-    rows.append(["", "", Paragraph("<b>Total</b>", styles["ZentraRight"]), Paragraph(f"<b>$ {invoice.total}</b>", styles["ZentraRight"])])
+    rows.append(["", "", Paragraph("<b>Total del pedido</b>", styles["ZentraRight"]), Paragraph(f"<b>$ {invoice.total}</b>", styles["ZentraRight"])])
     story.append(Table(rows, colWidths=[75 * mm, 35 * mm, 20 * mm, 30 * mm], repeatRows=1, style=TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eaffb5")), ("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.HexColor("#77b800")), ("GRID", (0, 0), (-1, -2), 0.25, colors.HexColor("#dddddd")), ("SPAN", (0, -1), (1, -1)), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("PADDING", (0, 0), (-1, -1), 6)])))
-    story.extend([Spacer(1, 16), Paragraph(str(detail.get("nota", "Documento interno.")), styles["Normal"])])
+    note = "El valor total del pedido incluye el envío."
+    if audience == "internal":
+        note += " Esta copia es para control administrativo de ZentraFit."
+    story.extend([Spacer(1, 16), Paragraph(note, styles["Normal"]), Spacer(1, 6), Paragraph(str(detail.get("nota", "Documento interno.")), styles["Normal"])])
     document.build(story)
     return response

@@ -108,9 +108,9 @@ export const djangoApi = {
   async sendAdminInvoice(orderId: string) {
     return adminRequest<{ status: string; email: string }>(`/api/admin/orders/${encodeURIComponent(orderId)}/invoice/send/`, { method: "POST", body: JSON.stringify({}) });
   },
-  async downloadAdminInvoice(orderId: string) {
+  async downloadAdminInvoice(orderId: string, audience: "client" | "internal" = "client") {
     await ensureCsrf();
-    const url = joinUrl(baseUrl, `/api/admin/orders/${encodeURIComponent(orderId)}/invoice/download/`);
+    const url = joinUrl(baseUrl, `/api/admin/orders/${encodeURIComponent(orderId)}/invoice/download/?audience=${audience}`);
     const response = await fetch(url, { credentials: "include", headers: { Accept: "application/pdf" } });
     if (!response.ok) {
       const payload = await response.json().catch(() => ({}));
@@ -118,7 +118,7 @@ export const djangoApi = {
     }
     const blob = await response.blob();
     const contentDisposition = response.headers.get("Content-Disposition") || "";
-    const filename = contentDisposition.match(/filename="?([^";]+)"?/i)?.[1] || `factura-${orderId}.pdf`;
+    const filename = contentDisposition.match(/filename="?([^";]+)"?/i)?.[1] || `factura-${audience}-${orderId}.pdf`;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = filename;
