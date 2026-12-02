@@ -129,4 +129,14 @@ for product in Producto.objects.filter(activo=True):
         product.variantes.update(activo=False)
         print(f"Desactivada marca fuera de lista: {product.marca} / {product.nombre}")
 
+# La ficha SUPER MAGNESIUM se verificó en Healthy America, marca que no está
+# en la lista blanca actual; no debe permanecer publicada bajo Healthy Sports.
+ambiguous_variant = VarianteProducto.objects.filter(sku="HSP-SMAG-100").select_related("idProducto").first()
+if ambiguous_variant:
+    ambiguous_variant.activo = False
+    ambiguous_variant.save(update_fields=["activo"])
+    ambiguous_variant.idProducto.activo = False
+    ambiguous_variant.idProducto.save(update_fields=["activo"])
+    print("Desactivada referencia ambigua HSP-SMAG-100 hasta verificar marca final")
+
 print(f"Carga finalizada: {len(PRODUCTS)} referencias procesadas.")
