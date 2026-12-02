@@ -151,6 +151,24 @@ class ProductoServicio:
         imagen.save()
         return imagen
 
+    @staticmethod
+    @transaction.atomic
+    def reemplazarImagenPrincipal(productoId, archivoImagen, nombreArchivo):
+        """Reemplaza la imagen principal conservando la regla de negocio MVC."""
+        producto = ProductoServicio.encontrarProductoEspecifico(productoId)
+        if not archivoImagen:
+            raise ValidationError("El archivo de imagen es obligatorio.")
+        imagen = producto.imagenes.filter(esPrincipal=True).order_by("orden", "idImagen").first()
+        if imagen is None:
+            return ProductoServicio.asociarImagenes(productoId, archivoImagen, True, 0)
+        nombreAnterior = imagen.archivo.name
+        imagen.archivo.save(nombreArchivo, archivoImagen, save=False)
+        imagen.esPrincipal = True
+        imagen.save(update_fields=["archivo", "esPrincipal"])
+        if nombreAnterior and nombreAnterior != imagen.archivo.name:
+            imagen.archivo.storage.delete(nombreAnterior)
+        return imagen
+
     # Compatibilidad con el nombre original que ya existe en el proyecto.
     asosociarImagenes = asociarImagenes
 
