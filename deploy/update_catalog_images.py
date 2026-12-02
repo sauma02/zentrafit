@@ -18,7 +18,7 @@ from tienda.entidades import VarianteProducto
 from tienda.servicios.ProductoServicio import ProductoServicio
 
 PROTON_SKU = "SM-PROTON-W-2"
-PROTON_IMAGE_ASSET = Path(__file__).resolve().parent / "assets" / "smart-muscle-proton-whey-2lb.webp"
+PROTON_IMAGE_ASSET = Path.cwd() / "deploy" / "assets" / "smart-muscle-proton-whey-2lb.webp"
 
 
 def fetch(url):

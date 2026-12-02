@@ -47,7 +47,7 @@ def get_category(name):
 
 
 def fetch_image(url):
-    local_path = Path(url)
+    local_path = Path.cwd() / url if not Path(url).is_absolute() else Path(url)
     if local_path.is_file():
         data = local_path.read_bytes()
         return data, local_path.suffix.lstrip(".") or "jpg"
