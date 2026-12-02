@@ -1,6 +1,7 @@
 from tienda.entidades.Carrito import Carrito
 from tienda.entidades.Categoria import Categoria
 from tienda.entidades.DetallePedido import DetallePedido
+from tienda.entidades.Factura import Factura
 from tienda.entidades.ImagenProducto import ImagenProducto
 from tienda.entidades.MovimientoInventario import MovimientoInventario
 from tienda.entidades.Pago import Pago
@@ -13,6 +14,7 @@ __all__ = [
     "Carrito",
     "Categoria",
     "DetallePedido",
+    "Factura",
     "ImagenProducto",
     "MovimientoInventario",
     "Pago",

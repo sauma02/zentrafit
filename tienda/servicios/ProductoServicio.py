@@ -169,6 +169,17 @@ class ProductoServicio:
             imagen.archivo.storage.delete(nombreAnterior)
         return imagen
 
+    @staticmethod
+    @transaction.atomic
+    def eliminarImagen(imagenId):
+        """Elimina una imagen y su archivo físico mediante la capa de servicio."""
+        imagen = ImagenProducto.objects.get(idImagen=imagenId)
+        nombreArchivo = imagen.archivo.name
+        imagen.delete()
+        if nombreArchivo:
+            imagen.archivo.storage.delete(nombreArchivo)
+        return True
+
     # Compatibilidad con el nombre original que ya existe en el proyecto.
     asosociarImagenes = asociarImagenes
 

@@ -124,11 +124,16 @@ export const djangoApi = {
     if (!response.ok) throw new Error(payload.detail || `Django respondió ${response.status}.`);
     return payload;
   },
+  async deleteAdminImage(imageId: string) {
+    await ensureCsrf();
+    return adminRequest<{ deleted: boolean; id: string }>(`/api/admin/images/${encodeURIComponent(imageId)}/`, { method: "DELETE" });
+  },
   async createInventoryMovement(payload: Record<string, unknown>) { return adminRequest("/api/admin/inventory/", { method: "POST", body: JSON.stringify(payload) }); },
 };
 
 export type AdminCategory = { id: string; name: string; description: string; active: boolean };
-export type AdminProduct = { id: string; name: string; description: string; brand: string; active: boolean; categoryId: string; category: string; variants: Array<ProductVariant & { stock: number }> };
+export type AdminImage = { id: string; productId: string; url: string; isPrimary: boolean; order: number };
+export type AdminProduct = { id: string; name: string; description: string; brand: string; active: boolean; categoryId: string; category: string; images: AdminImage[]; variants: Array<ProductVariant & { stock: number }> };
 export type AdminInventory = { variantId: string; product: string; sku: string; stock: number; price: number };
 export type AdminOrder = { id: string; number: string; customer: string; email: string; city: string; total: number; status: string; date: string; items: Array<{ name: string; sku: string; quantity: number; subtotal: number }> };
 export type AdminOverview = { metrics: { products: number; variants: number; categories: number; pendingOrders: number; revenue: number }; lowStock: Array<{ product: string; sku: string; stock: number }>; orders: Array<{ number: string; customer: string; total: number; status: string; date: string }> };

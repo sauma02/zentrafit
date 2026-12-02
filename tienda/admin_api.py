@@ -7,9 +7,10 @@ from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_http_methods
 
-from tienda.entidades import Categoria
+from tienda.entidades import Categoria, ImagenProducto
 from tienda.servicios.AdministracionServicio import AdministracionServicio
 from tienda.servicios.CategoriaServicio import CategoriaServicio
+from tienda.servicios.FacturaServicio import FacturaServicio
 from tienda.servicios.InventarioServicio import InventarioServicio
 from tienda.servicios.ProductoServicio import ProductoServicio
 
@@ -67,7 +68,7 @@ def _variant(variant):
     }
 
 
-def _product(product):
+def _product(product, request=None):
     return {
         "id": product.idProducto,
         "name": product.nombre,
@@ -76,6 +77,7 @@ def _product(product):
         "active": product.activo,
         "categoryId": product.categoriaId_id,
         "category": product.categoriaId.nombre,
+        "images": [_image(image, request) for image in product.imagenes.all()],
         "variants": [_variant(item) for item in product.variantes.all()],
     }
 
@@ -161,7 +163,7 @@ def products(request):
     if request.method == "OPTIONS":
         return JsonResponse({})
     if request.method == "GET":
-        return JsonResponse({"products": [_product(item) for item in ProductoServicio.mostrarTodosLosProductos()]})
+        return JsonResponse({"products": [_product(item, request) for item in ProductoServicio.mostrarTodosLosProductos()]})
     data = _body(request)
     if not data:
         return JsonResponse({"detail": "JSON inválido."}, status=400)
@@ -180,7 +182,7 @@ def products(request):
         return JsonResponse({"detail": error.messages[0]}, status=400)
     except ObjectDoesNotExist:
         return JsonResponse({"detail": "Categoría no encontrada."}, status=404)
-    return JsonResponse(_product(product), status=201)
+    return JsonResponse(_product(product, request), status=201)
 
 
 @_admin_only
@@ -210,11 +212,13 @@ def variants(request):
 
 
 @_admin_only
-@require_http_methods(["POST", "OPTIONS"])
+@require_http_methods(["GET", "POST", "OPTIONS"])
 @csrf_protect
 def images(request):
     if request.method == "OPTIONS":
         return JsonResponse({})
+    if request.method == "GET":
+        return JsonResponse({"images": [_image(image, request) for image in ImagenProducto.objects.select_related("idProducto").all()]})
     product_id = request.POST.get("productId")
     archivo = request.FILES.get("archivo")
     # FormData llega en request.FILES; la vista valida transporte y permisos,
@@ -231,6 +235,19 @@ def images(request):
         detail = error.messages[0] if isinstance(error, ValidationError) else "El orden no es válido."
         return JsonResponse({"detail": detail}, status=400)
     return JsonResponse(_image(image, request), status=201)
+
+
+@_admin_only
+@require_http_methods(["DELETE", "OPTIONS"])
+@csrf_protect
+def delete_image(request, image_id):
+    if request.method == "OPTIONS":
+        return JsonResponse({})
+    try:
+        ProductoServicio.eliminarImagen(image_id)
+    except ObjectDoesNotExist:
+        return JsonResponse({"detail": "Imagen no encontrada."}, status=404)
+    return JsonResponse({"deleted": True, "id": image_id})
 
 
 @_admin_only
@@ -276,3 +293,40 @@ def orders(request):
     except ObjectDoesNotExist:
         return JsonResponse({"detail": "Pedido no encontrado."}, status=404)
     return JsonResponse(_order(order))
+
+
+def _invoice_payload(invoice):
+    return {
+        "id": invoice.idFactura,
+        "number": invoice.numeroFactura,
+        "total": float(invoice.total),
+        "status": invoice.estado,
+        "internalDocument": True,
+        "detail": invoice.detalle,
+    }
+
+
+@_admin_only
+@require_http_methods(["POST", "OPTIONS"])
+@csrf_protect
+def generate_invoice(request, order_id):
+    if request.method == "OPTIONS":
+        return JsonResponse({})
+    try:
+        invoice = FacturaServicio.generarParaPedido(order_id)
+    except ObjectDoesNotExist:
+        return JsonResponse({"detail": "Pedido no encontrado."}, status=404)
+    return JsonResponse(_invoice_payload(invoice), status=201)
+
+
+@_admin_only
+@require_http_methods(["POST", "OPTIONS"])
+@csrf_protect
+def send_invoice(request, order_id):
+    if request.method == "OPTIONS":
+        return JsonResponse({})
+    try:
+        invoice = FacturaServicio.generarParaPedido(order_id)
+    except ObjectDoesNotExist:
+        return JsonResponse({"detail": "Pedido no encontrado."}, status=404)
+    return JsonResponse({"status": "email_pending", "email": invoice.idPedido.emailContacto}, status=501)

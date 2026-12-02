@@ -6,7 +6,7 @@ Tienda virtual de suplementación deportiva con storefront en React/Vite y backe
 
 La aplicación ya integra el frontend con el backend para consultar el catálogo real, categorías, variantes, precios e inventario; mostrar imágenes y galerías; abrir el detalle en `/producto/:id`; administrar catálogo e inventario desde el dashboard; crear pedidos reales con pago pendiente y estado inicial **Por confirmar**; redirigir al WhatsApp oficial con los datos del pedido; y consultar o actualizar pedidos desde la pestaña **Pedidos**.
 
-También se muestran las acciones **Generar factura** y **Enviar al correo** como preparación para los endpoints Django que todavía debe implementar el propietario. La factura inicial será un documento interno básico con datos del pedido y total. No representa todavía una factura electrónica legal ni un documento validado por DIAN.
+También están disponibles las acciones **Generar factura** y **Enviar al correo**. La factura inicial es un documento interno básico con datos del pedido y total. No representa una factura electrónica legal ni un documento validado por DIAN; el envío por correo queda pendiente de configurar con un proveedor.
 
 ## Tecnologías
 
@@ -110,7 +110,7 @@ No guardar contraseñas, `SECRET_KEY`, tokens ni bases de datos con información
 
 El backend serializa cada producto incluyendo `imageUrl` e `images`. Las URLs de media se construyen de forma absoluta para que el navegador del frontend pueda solicitar imágenes al puerto de Django.
 
-Desde el dashboard se selecciona un producto, se elige un archivo, se marca opcionalmente como principal y se define el orden. La petición usa `multipart/form-data` y termina en `POST /api/admin/images/`. La vista valida transporte y permisos; `ProductoServicio.asociarImagenes` mantiene la lógica de negocio y asociación.
+Desde el dashboard se selecciona un producto, se elige un archivo, se marca opcionalmente como principal y se define el orden. La petición usa `multipart/form-data` y termina en `POST /api/admin/images/`. Las imágenes existentes se muestran en la misma sección y pueden eliminarse con `DELETE /api/admin/images/<image_id>/`. La vista valida transporte y permisos; `ProductoServicio.asociarImagenes` y `ProductoServicio.eliminarImagen` mantienen la lógica de negocio y asociación.
 
 En desarrollo, Django sirve `MEDIA_URL` desde `MEDIA_ROOT`. En producción se debe configurar almacenamiento y servidor de media apropiados.
 
@@ -132,7 +132,7 @@ El dashboard `/admin-dashboard` consume endpoints administrativos protegidos por
 
 La API administrativa comprueba que el usuario esté autenticado y tenga `is_staff=True`. Un error 403 normalmente significa que hace falta iniciar sesión en el Django Admin del puerto 8000 o que la cookie no está llegando por una configuración incorrecta de CORS/CSRF.
 
-## Facturación: integración pendiente
+## Facturación interna
 
 El frontend está preparado para consumir:
 
@@ -141,7 +141,7 @@ POST /api/admin/orders/<id>/invoice/
 POST /api/admin/orders/<id>/invoice/send/
 ```
 
-Estos endpoints todavía no están implementados en el backend. El propietario implementará modelo, servicio y vistas manteniendo MVC. El primer documento puede incluir número de pedido, fecha, cliente, productos, cantidades, subtotal, envío, total y datos de contacto. Antes de usarlo como documento fiscal se deben validar los requisitos contables y legales aplicables.
+El primer endpoint genera de forma idempotente una factura interna y la guarda en SQLite mediante `FacturaServicio`. Al pulsarlo varias veces para el mismo pedido se reutiliza el mismo documento. El segundo endpoint devuelve `501 email_pending` porque aún no hay proveedor de correo configurado. El documento incluye número de pedido, fecha, cliente, productos, cantidades, subtotales, total y datos de contacto. Antes de usarlo como documento fiscal se deben validar los requisitos contables y legales aplicables.
 
 ## API principal
 
@@ -166,8 +166,11 @@ Las operaciones que modifican datos usan cookies de sesión y protección CSRF. 
 | `/api/admin/products/` | `GET/POST` | Listar o crear productos |
 | `/api/admin/variants/` | `POST` | Crear variante/SKU |
 | `/api/admin/inventory/` | `GET/POST` | Consultar o registrar movimientos |
-| `/api/admin/images/` | `POST` | Subir imagen multipart |
+| `/api/admin/images/` | `GET/POST` | Listar o subir imágenes multipart |
+| `/api/admin/images/<image_id>/` | `DELETE` | Eliminar imagen y archivo físico asociado |
 | `/api/admin/orders/` | `GET/PATCH` | Listar o actualizar pedidos |
+| `/api/admin/orders/<id>/invoice/` | `POST` | Generar o recuperar factura interna |
+| `/api/admin/orders/<id>/invoice/send/` | `POST` | Preparar envío; devuelve `email_pending` hasta configurar correo |
 
 ## Debugging rápido
 
