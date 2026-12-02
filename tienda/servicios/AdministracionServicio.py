@@ -1,6 +1,9 @@
 from decimal import Decimal
 
-from tienda.entidades import Categoria, Pedido, Producto
+from django.utils import timezone
+
+from tienda.entidades import Categoria, Pago, Pedido, Producto
+from tienda.entidades.identificadores import generar_id
 from tienda.servicios.InventarioServicio import InventarioServicio
 from tienda.servicios.ProductoServicio import ProductoServicio
 
@@ -43,3 +46,35 @@ class AdministracionServicio:
         order.estado = bool(completed)
         order.save(update_fields=["estado"])
         return order
+
+    @staticmethod
+    def estadoPago(pedido):
+        pago = pedido.pagos.order_by("-fechaPago").first()
+        return pago
+
+    @staticmethod
+    def actualizarEstadoPago(order_id, status, method="", reference="", observations=""):
+        order = Pedido.objects.get(idPedido=order_id)
+        normalized = str(status or "pendiente").lower().strip()
+        if normalized not in {"pendiente", "recibido", "rechazado"}:
+            raise ValueError("Estado de pago inválido.")
+        pago = order.pagos.order_by("-fechaPago").first()
+        if not pago:
+            pago = Pago(
+                idPago=f"PAG##{order.numeroPedido}-{generar_id()}",
+                pedidoId=order,
+                monto=order.total,
+                fechaPago=timezone.now(),
+            )
+        pago.estado = normalized
+        pago.metodo = method or pago.metodo or "Pendiente de definir"
+        pago.referencia = reference or pago.referencia or ""
+        pago.observaciones = observations or pago.observaciones or ""
+        pago.save()
+        order.estado = normalized == "recibido"
+        order.save(update_fields=["estado"])
+        return order
+
+    @staticmethod
+    def reporteVentas():
+        return Pedido.objects.prefetch_related("detalles", "pagos").order_by("-fechaPedido")

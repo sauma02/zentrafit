@@ -102,6 +102,22 @@ export const djangoApi = {
   async getAdminCategories() { return adminRequest<{ categories: AdminCategory[] }>("/api/admin/categories/"); },
   async getAdminInventory() { return adminRequest<{ inventory: AdminInventory[] }>("/api/admin/inventory/"); },
   async getAdminOrders() { return adminRequest<{ orders: AdminOrder[] }>("/api/admin/orders/"); },
+  async updateAdminPayment(orderId: string, payload: { status: string; method?: string; reference?: string; observations?: string }) {
+    return adminRequest<AdminOrder>(`/api/admin/orders/${encodeURIComponent(orderId)}/payment/`, { method: "PATCH", body: JSON.stringify(payload) });
+  },
+  async downloadAdminSalesReport() {
+    await ensureCsrf();
+    const response = await fetch(joinUrl(baseUrl, "/api/admin/sales-report/"), { credentials: "include", headers: { Accept: "text/csv" } });
+    if (!response.ok) throw new Error(`Django respondió ${response.status}.`);
+    const blob = await response.blob();
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = "zentrafit-reporte-ventas.csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(link.href);
+  },
   async generateAdminInvoice(orderId: string) {
     return adminRequest<{ id: string; number: string; total: number; status: string; internalDocument: boolean }>(`/api/admin/orders/${encodeURIComponent(orderId)}/invoice/`, { method: "POST", body: JSON.stringify({}) });
   },
@@ -154,7 +170,7 @@ export type AdminCategory = { id: string; name: string; description: string; act
 export type AdminImage = { id: string; productId: string; url: string; isPrimary: boolean; order: number };
 export type AdminProduct = { id: string; name: string; description: string; brand: string; active: boolean; categoryId: string; category: string; images: AdminImage[]; variants: Array<ProductVariant & { stock: number }> };
 export type AdminInventory = { variantId: string; product: string; sku: string; stock: number; price: number };
-export type AdminOrder = { id: string; number: string; customer: string; email: string; city: string; total: number; status: string; date: string; items: Array<{ name: string; sku: string; quantity: number; subtotal: number }> };
+export type AdminOrder = { id: string; number: string; customer: string; email: string; city: string; total: number; status: string; paymentStatus: "pendiente" | "recibido" | "rechazado"; paymentMethod: string; paymentReference: string; paymentObservations: string; date: string; items: Array<{ name: string; sku: string; quantity: number; subtotal: number }> };
 export type AdminOverview = { metrics: { products: number; variants: number; categories: number; pendingOrders: number; revenue: number }; lowStock: Array<{ product: string; sku: string; stock: number }>; orders: Array<{ number: string; customer: string; total: number; status: string; date: string }> };
 
 function joinUrl(origin: string, path: string) {

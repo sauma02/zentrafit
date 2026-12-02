@@ -1,3 +1,4 @@
+import csv
 import json
 import re
 
@@ -103,6 +104,7 @@ def _image(image, request=None):
 
 
 def _order(order):
+    payment = AdministracionServicio.estadoPago(order)
     return {
         "id": order.idPedido,
         "number": order.numeroPedido,
@@ -111,6 +113,10 @@ def _order(order):
         "city": order.ciudadEntrega,
         "total": float(order.total),
         "status": "Completado" if order.estado else "Pendiente",
+        "paymentStatus": payment.estado if payment else "pendiente",
+        "paymentMethod": payment.metodo if payment else "",
+        "paymentReference": payment.referencia if payment else "",
+        "paymentObservations": payment.observaciones if payment else "",
         "date": order.fechaPedido.isoformat(),
         "items": [
             {"name": detail.nombreProducto, "sku": detail.sku, "quantity": detail.cantidad, "subtotal": float(detail.subTotal)}
@@ -293,6 +299,56 @@ def orders(request):
     except ObjectDoesNotExist:
         return JsonResponse({"detail": "Pedido no encontrado."}, status=404)
     return JsonResponse(_order(order))
+
+
+@_admin_only
+@require_http_methods(["PATCH", "OPTIONS"])
+@csrf_protect
+def update_payment(request, order_id):
+    if request.method == "OPTIONS":
+        return JsonResponse({})
+    data = _body(request)
+    if not data or not data.get("status"):
+        return JsonResponse({"detail": "El estado de pago es obligatorio."}, status=400)
+    try:
+        order = AdministracionServicio.actualizarEstadoPago(
+            order_id,
+            data.get("status"),
+            data.get("method", ""),
+            data.get("reference", ""),
+            data.get("observations", ""),
+        )
+    except ObjectDoesNotExist:
+        return JsonResponse({"detail": "Pedido no encontrado."}, status=404)
+    except ValueError as error:
+        return JsonResponse({"detail": str(error)}, status=400)
+    return JsonResponse(_order(order))
+
+
+@_admin_only
+@require_http_methods(["GET", "OPTIONS"])
+def sales_report(request):
+    if request.method == "OPTIONS":
+        return JsonResponse({})
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="zentrafit-reporte-ventas.csv"'
+    writer = csv.writer(response)
+    writer.writerow(["Pedido", "Fecha", "Cliente", "Correo", "Ciudad", "Estado pedido", "Estado pago", "Método pago", "Referencia", "Total"])
+    for order in AdministracionServicio.reporteVentas():
+        payment = AdministracionServicio.estadoPago(order)
+        writer.writerow([
+            order.numeroPedido,
+            order.fechaPedido.isoformat(),
+            f"{order.nombreCliente} {order.apellidoCliente}",
+            order.emailContacto,
+            order.ciudadEntrega,
+            "Completado" if order.estado else "Pendiente",
+            payment.estado if payment else "pendiente",
+            payment.metodo if payment else "",
+            payment.referencia if payment else "",
+            order.total,
+        ])
+    return response
 
 
 def _invoice_payload(invoice):
