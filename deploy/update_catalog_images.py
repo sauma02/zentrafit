@@ -10,7 +10,6 @@ from collections import deque
 from io import BytesIO
 from urllib.request import Request, urlopen
 
-import numpy as np
 from PIL import Image
 from django.core.files.base import ContentFile
 
@@ -28,35 +27,47 @@ def fetch(url):
 
 
 def white_border(image):
-    rgb = np.asarray(image.convert("RGB"))
-    border = np.concatenate((rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]), axis=0)
-    return float((border.min(axis=1) > 242).mean()) >= 0.55
+    rgb = image.convert("RGB")
+    width, height = rgb.size
+    border = [rgb.getpixel((x, 0)) for x in range(width)]
+    border += [rgb.getpixel((x, height - 1)) for x in range(width)]
+    border += [rgb.getpixel((0, y)) for y in range(height)]
+    border += [rgb.getpixel((width - 1, y)) for y in range(height)]
+    return sum(1 for pixel in border if min(pixel) > 242) / len(border) >= 0.55
 
 
 def remove_connected_white(image):
-    rgba = np.asarray(image.convert("RGBA")).copy()
-    rgb = rgba[:, :, :3]
-    white = (rgb[:, :, 0] >= 242) & (rgb[:, :, 1] >= 242) & (rgb[:, :, 2] >= 242)
-    height, width = white.shape
-    seen = np.zeros_like(white, dtype=bool)
+    rgba = image.convert("RGBA")
+    width, height = rgba.size
+    white = bytearray(width * height)
+    for y in range(height):
+        for x in range(width):
+            r, g, b, _ = rgba.getpixel((x, y))
+            white[y * width + x] = int(r >= 242 and g >= 242 and b >= 242)
+    seen = bytearray(width * height)
     queue = deque()
     for x in range(width):
-        if white[0, x]: queue.append((0, x))
-        if white[height - 1, x]: queue.append((height - 1, x))
+        if white[x]: queue.append((0, x))
+        if white[(height - 1) * width + x]: queue.append((height - 1, x))
     for y in range(height):
-        if white[y, 0]: queue.append((y, 0))
-        if white[y, width - 1]: queue.append((y, width - 1))
+        if white[y * width]: queue.append((y, 0))
+        if white[y * width + width - 1]: queue.append((y, width - 1))
     while queue:
         y, x = queue.popleft()
-        if seen[y, x] or not white[y, x]:
+        index = y * width + x
+        if seen[index] or not white[index]:
             continue
-        seen[y, x] = True
+        seen[index] = 1
         if y: queue.append((y - 1, x))
         if y + 1 < height: queue.append((y + 1, x))
         if x: queue.append((y, x - 1))
         if x + 1 < width: queue.append((y, x + 1))
-    rgba[seen, 3] = 0
-    return Image.fromarray(rgba, "RGBA")
+    for y in range(height):
+        for x in range(width):
+            if seen[y * width + x]:
+                r, g, b, _ = rgba.getpixel((x, y))
+                rgba.putpixel((x, y), (r, g, b, 0))
+    return rgba
 
 
 def to_transparent_png(data):
