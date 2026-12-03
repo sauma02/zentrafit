@@ -87,6 +87,10 @@ def remove_white_border(image):
 
 def transparent_png(data):
     image = Image.open(BytesIO(data)).convert("RGBA")
+    if image.getchannel("A").getextrema()[0] < 255:
+        output = BytesIO()
+        image.save(output, format="PNG", optimize=True)
+        return output.getvalue()
     if not has_white_border(image):
         return None
     output = BytesIO()
