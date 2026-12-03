@@ -60,13 +60,13 @@ PRODUCTS = [
     p("TNT NUTRITION", "CREATINA TNT ULTRA", "Creatina", "Creatina monohidratada para apoyar fuerza y rendimiento. Presentación de 200 servicios.", "https://tntsupernutrition.com/", [v("TNT-CU-200", "200", "servicios", 150000)]),
 
     # Vitanas
-    p("VITANAS", "AMINO REAAL", "Aminoácidos", "Fórmula de aminoácidos para acompañar la recuperación y el rendimiento deportivo. Presentación de 30 servicios.", "https://vitanas.com.co/ofertas-2/", [v("VIT-AR-30", "30", "servicios", 98000)]),
+    p("VITANAS", "AMINO REAAL", "Aminoácidos", "Fórmula de aminoácidos para acompañar la recuperación y el rendimiento deportivo. Presentación de 30 servicios.", "https://vitanas.com.co/ofertas-2/", [v("VIT-AR-30", "30", "servicios", 98000)], "vitanas-amino-reaal.jpg"),
     p("VITANAS", "CREATINA TIME", "Creatina", "Creatina monohidratada para complementar rutinas de fuerza y potencia. Presentación de 100 servicios.", "https://vitanas.com.co/producto/creatine-time/", [v("VIT-CT-100", "100", "servicios", 98000)]),
-    p("VITANAS", "ISOLATE GOURMET", "Proteínas", "Proteína aislada de suero para complementar el aporte proteico diario.", "https://vitanas.com.co/ofertas-2/", [v("VIT-IG-2", "2", "lb", 265000), v("VIT-IG-5", "5", "lb", 515000)]),
-    p("VITANAS", "PRO BEEF ISOLATE", "Proteínas", "Proteína aislada de carne para complementar la alimentación y recuperación muscular.", "https://vitanas.com.co/ofertas-2/", [v("VIT-PBI-2", "2", "lb", 175000), v("VIT-PBI-5", "5", "lb", 360000)]),
-    p("VITANAS", "TITAN ARMY", "Proteínas", "Fórmula de proteína para complementar etapas de entrenamiento y recuperación.", "https://vitanas.com.co/ofertas-2/", [v("VIT-TA-2", "2", "lb", 60000), v("VIT-TA-5", "5", "lb", 130000), v("VIT-TA-12", "12", "lb", 245000)]),
+    p("VITANAS", "ISOLATE GOURMET", "Proteínas", "Proteína aislada de suero para complementar el aporte proteico diario.", "https://vitanas.com.co/ofertas-2/", [v("VIT-IG-2", "2", "lb", 265000), v("VIT-IG-5", "5", "lb", 515000)], "vitanas-isolate-gourmet.jpg"),
+    p("VITANAS", "PRO BEEF ISOLATE", "Proteínas", "Proteína aislada de carne para complementar la alimentación y recuperación muscular.", "https://vitanas.com.co/ofertas-2/", [v("VIT-PBI-2", "2", "lb", 175000), v("VIT-PBI-5", "5", "lb", 360000)], "vitanas-pro-beef-isolate.jpg"),
+    p("VITANAS", "TITAN ARMY", "Proteínas", "Fórmula de proteína para complementar etapas de entrenamiento y recuperación.", "https://vitanas.com.co/ofertas-2/", [v("VIT-TA-2", "2", "lb", 60000), v("VIT-TA-5", "5", "lb", 130000), v("VIT-TA-12", "12", "lb", 245000)], "vitanas-titan-army.jpg"),
     p("VITANAS", "TITAN BEEF MASS", "Proteínas", "Fórmula hipercalórica con proteína de carne aislada e hidrolizada y carbohidratos. La ficha del fabricante la presenta como libre de lactosa.", "https://vitanas.com.co/producto/titan-beef-mass-x5-libras/", [v("VIT-TBM-2", "2", "lb", 60000), v("VIT-TBM-5", "5", "lb", 130000), v("VIT-TBM-10", "10", "lb", 230000)], "vitanas-titan-beef-mass.webp"),
-    p("VITANAS", "WHEY ELITE", "Proteínas", "Proteína whey para complementar el consumo diario y la recuperación post-entrenamiento.", "https://vitanas.com.co/ofertas-2/", [v("VIT-WE-2", "2", "lb", 209000), v("VIT-WE-5", "5", "lb", 439000)]),
+    p("VITANAS", "WHEY ELITE", "Proteínas", "Proteína whey para complementar el consumo diario y la recuperación post-entrenamiento.", "https://vitanas.com.co/ofertas-2/", [v("VIT-WE-2", "2", "lb", 209000), v("VIT-WE-5", "5", "lb", 439000)], "vitanas-whey-elite.jpg"),
 ]
 
 
