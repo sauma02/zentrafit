@@ -1,5 +1,6 @@
 import json
 import re
+import unicodedata
 from decimal import Decimal, InvalidOperation
 from uuid import uuid4
 
@@ -12,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_protect, ensure_csrf_cookie
 from django.views.decorators.http import require_http_methods
 
-from tienda.entidades import Carrito, DetallePedido, Pago, Pedido, Producto, VarianteProducto
+from tienda.entidades import Carrito, Categoria, DetallePedido, Pago, Pedido, Producto, VarianteProducto
 from tienda.servicios.CarritoServicio import CarritoServicio
 from tienda.servicios.PedidoServicio import PedidoServicio
 from tienda.servicios.ProductoServicio import ProductoServicio
@@ -61,6 +62,11 @@ def _session_id(request):
 
 def _money(value):
     return float(value or 0)
+
+
+def _normalized_text(value):
+    text = unicodedata.normalize("NFKD", str(value or ""))
+    return "".join(character for character in text if not unicodedata.combining(character)).strip().lower()
 
 
 def _serialize_variant(variant):
@@ -135,7 +141,11 @@ def catalog_api(request):
     if request.method == "OPTIONS":
         return _options(request)
     products = ProductoServicio.mostrarCatalogo()
-    return _response(request, {"products": [_serialize_product(request, product) for product in products]})
+    categories = Categoria.objects.filter(activa=True).order_by("nombre").values_list("nombre", flat=True)
+    return _response(request, {
+        "products": [_serialize_product(request, product) for product in products],
+        "categories": list(categories),
+    })
 
 
 @require_http_methods(["GET", "POST", "PATCH", "DELETE", "OPTIONS"])
@@ -193,6 +203,14 @@ def order_api(request):
     if missing:
         return _response(request, {"detail": "Faltan campos obligatorios.", "fields": missing}, 400)
 
+    payment_method = str(data.get("paymentMethod", "Pendiente")).strip()
+    city = str(data.get("city", "")).strip()
+    if _normalized_text(payment_method) == "contra entrega" and _normalized_text(city) != "medellin":
+        return _response(request, {
+            "detail": "La contraentrega solo está disponible en Medellín.",
+            "fields": ["city", "paymentMethod"],
+        }, 400)
+
     session_id = _session_id(request)
     try:
         discount = Decimal(str(data.get("discount", "0")))
@@ -202,7 +220,7 @@ def order_api(request):
         order = PedidoServicio.crearPedidoDesdeSesion(
             sesionId=session_id,
             datosCliente=data,
-            metodoPago=data.get("paymentMethod", "Pendiente"),
+            metodoPago=payment_method,
             descuento=discount,
         )
     except ValidationError as error:

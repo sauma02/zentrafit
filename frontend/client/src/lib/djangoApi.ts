@@ -23,6 +23,7 @@ export type StoreProduct = {
 
 export type CatalogResponse = {
   products: StoreProduct[];
+  categories: string[];
   source: "django-json" | "django-legacy-html" | "preview";
   warning?: string;
 };
@@ -42,7 +43,7 @@ export const djangoApi = {
     debugLog("info", "Cargando catálogo", { endpoint: catalogEndpoint, configured: Boolean(baseUrl), previewMode: this.previewMode });
     if (!baseUrl) {
       if (this.previewMode) {
-        return { products: previewProducts, source: "preview" };
+        return { products: previewProducts, categories: Array.from(new Set(previewProducts.map((product) => product.category))), source: "preview" };
       }
       const error = new Error("VITE_DJANGO_BASE_URL no está configurada.");
       debugLog("error", error.message);
@@ -57,7 +58,7 @@ export const djangoApi = {
       debugLog(response.ok ? "success" : "error", "Respuesta del catálogo", { status: response.status, url: response.url });
       if (!response.ok) throw new Error(`El endpoint de catálogo respondió ${response.status}.`);
       const payload = await response.json();
-      return { products: normalizeJsonCatalog(payload), source: "django-json" };
+      return { products: normalizeJsonCatalog(payload), categories: normalizeCatalogCategories(payload), source: "django-json" };
     }
 
     // Compatibility adapter for the current repository, which serves catalogo.html at `/`.
@@ -68,6 +69,7 @@ export const djangoApi = {
     const products = parseLegacyCatalog(html);
     return {
       products,
+      categories: Array.from(new Set(products.map((product) => product.category))),
       source: "django-legacy-html",
       warning: "El backend actual expone HTML, no una API JSON. Conecta VITE_CATALOG_ENDPOINT cuando exista.",
     };
@@ -264,6 +266,14 @@ function normalizeJsonCatalog(payload: unknown): StoreProduct[] {
       }),
     };
   });
+}
+
+function normalizeCatalogCategories(payload: unknown) {
+  const productCategories = normalizeJsonCatalog(payload).map((product) => product.category);
+  const backendCategories = isRecord(payload) && Array.isArray(payload.categories)
+    ? payload.categories.filter((category): category is string => typeof category === "string")
+    : [];
+  return Array.from(new Set([...backendCategories, ...productCategories].map((category) => category.trim()).filter(Boolean)));
 }
 
 function parseLegacyCatalog(html: string): StoreProduct[] {
