@@ -48,6 +48,8 @@ export default function Home() {
   const [catalogWarning, setCatalogWarning] = useState("");
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("Todos");
+  const [priceFilter, setPriceFilter] = useState("Todos");
+  const [proteinFilter, setProteinFilter] = useState("Todos");
   const [cartLines, setCartLines] = useState<CartLine[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -93,13 +95,23 @@ export default function Home() {
     const normalizedQuery = query.toLowerCase().trim();
     return products.filter((product) => {
       const categoryMatch = activeCategory === "Todos" || product.category.toLowerCase() === activeCategory.toLowerCase();
-      const queryMatch = !normalizedQuery || [product.name, product.brand, product.category, product.description]
-        .join(" ")
-        .toLowerCase()
-        .includes(normalizedQuery);
-      return categoryMatch && queryMatch;
+      const prices = product.variants.filter((variant) => variant.active).map((variant) => variant.price);
+      const lowestPrice = prices.length ? Math.min(...prices) : 0;
+      const priceMatch = priceFilter === "Todos"
+        || (priceFilter === "hasta-100" && lowestPrice <= 100000)
+        || (priceFilter === "100-200" && lowestPrice > 100000 && lowestPrice <= 200000)
+        || (priceFilter === "desde-200" && lowestPrice > 200000);
+      const productText = [product.name, product.brand, product.category, product.description].join(" ").toLowerCase();
+      const isProtein = product.category.toLowerCase().includes("prote") || productText.includes("whey") || productText.includes("gainer");
+      const isHypercaloric = isProtein && /(gainer|mass|hipercal|hyper|serious|weight gain|super mass)/i.test(productText);
+      const isHypocaloric = isProtein && /(isolate|isolada|hipocal|low carb|zero carb|lean|clear whey|sin azúcar|sin azucar)/i.test(productText);
+      const proteinMatch = proteinFilter === "Todos"
+        || (proteinFilter === "hipercaloricas" && isHypercaloric)
+        || (proteinFilter === "hipocaloricas" && isHypocaloric);
+      const queryMatch = !normalizedQuery || productText.includes(normalizedQuery);
+      return categoryMatch && priceMatch && proteinMatch && queryMatch;
     });
-  }, [activeCategory, products, query]);
+  }, [activeCategory, priceFilter, products, proteinFilter, query]);
 
   const cartCount = cartLines.reduce((total, line) => total + line.quantity, 0);
   const cartTotal = cartLines.reduce((total, line) => total + line.variant.price * line.quantity, 0);
@@ -252,6 +264,21 @@ export default function Home() {
                 {category}
               </button>
             ))}
+          </div>
+          <div className="mb-10 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label htmlFor="price-filter" className="text-[10px] font-black uppercase tracking-[.16em] text-black/45">Filtrar por precio</label>
+            <select id="price-filter" value={priceFilter} onChange={(event) => setPriceFilter(event.target.value)} className="h-11 rounded-full border border-black/15 bg-white px-4 text-xs font-bold text-black outline-none focus:border-black/40">
+              <option value="Todos">Todos los precios</option>
+              <option value="hasta-100">Hasta $100.000</option>
+              <option value="100-200">$100.000 — $200.000</option>
+              <option value="desde-200">Más de $200.000</option>
+            </select>
+            <label htmlFor="protein-filter" className="text-[10px] font-black uppercase tracking-[.16em] text-black/45 sm:ml-3">Tipo de proteína</label>
+            <select id="protein-filter" value={proteinFilter} onChange={(event) => setProteinFilter(event.target.value)} className="h-11 rounded-full border border-black/15 bg-white px-4 text-xs font-bold text-black outline-none focus:border-black/40">
+              <option value="Todos">Todas las proteínas</option>
+              <option value="hipercaloricas">Hipercalóricas</option>
+              <option value="hipocaloricas">Hipocalóricas</option>
+            </select>
           </div>
 
           {catalogWarning && <div className="mb-8 flex items-center gap-3 rounded-2xl border border-[#a2ff00]/70 bg-[#edffd0] px-5 py-4 text-sm text-black/70"><Zap size={17} className="shrink-0 text-[#70a900]" /> {catalogWarning}</div>}

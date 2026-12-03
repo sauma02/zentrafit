@@ -82,7 +82,10 @@ button:not(:disabled), a[href] { cursor: pointer; }
   .brand-mark-z { @apply relative z-10 font-display text-xl font-black italic leading-none; }
   .product-card { @apply flex h-full flex-col overflow-hidden rounded-[24px] border border-black/10 bg-white transition-all duration-300 hover:-translate-y-1 hover:border-black/25 hover:shadow-[0_20px_45px_rgba(10,10,10,.10)]; animation: rise-in .55s both; }
   .product-card > .p-5 { @apply flex flex-1 flex-col; }
-  .product-card > .p-5 > .mt-5.flex { @apply mt-auto; }
+  .product-card > .p-5 > .flex.items-start { @apply min-h-[78px]; }
+  .product-card > .p-5 > p.mt-4 { @apply min-h-10; }
+  .product-card > .p-5 > a.mt-4 { @apply block min-h-4; }
+  .product-card > .p-5 > .mt-5.flex { @apply mt-auto min-h-[60px]; }
   .product-art { @apply relative flex h-64 items-end overflow-hidden rounded-t-[24px] bg-[#161616] p-5 text-white; isolation: isolate; box-shadow: inset 0 0 0 1px rgba(162,255,0,.2), inset 0 0 28px rgba(162,255,0,.08); }
   .product-art::after { content: ''; @apply pointer-events-none absolute inset-2 rounded-[18px] border border-[#a2ff00]/20; box-shadow: inset 0 0 18px rgba(162,255,0,.08), 0 0 18px rgba(162,255,0,.08); }
   .product-art-grid { @apply absolute inset-0 opacity-50; background-image: linear-gradient(rgba(162,255,0,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(162,255,0,.16) 1px, transparent 1px); background-size: 22px 22px; transform: perspective(300px) rotateX(58deg) scale(1.6) translateY(40px); transform-origin: center bottom; }
