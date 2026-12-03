@@ -338,7 +338,7 @@ function ProductCard({ product, index, onAdd }: { product: StoreProduct; index: 
     <div className="product-art">
       <div className="product-art-grid" />
       <div className="product-art-media" aria-hidden={!hasGallery}>
-        {hasGallery && <img src={images[imageIndex]} alt={`${product.name} — imagen ${imageIndex + 1}`} className="product-art-image" />}
+        {hasGallery && <Link href={`/producto/${encodeURIComponent(product.id)}`} className="block h-full w-full" aria-label={`Ver ficha de ${product.name}`}><img src={images[imageIndex]} alt={`${product.name} — imagen ${imageIndex + 1}`} className="product-art-image" /></Link>}
       </div>
       <span className="product-art-label">{product.category}</span>
       <span className="product-art-symbol">{product.brand.slice(0, 1)}</span>
