@@ -33,6 +33,7 @@ SPECIFIC = {
     ("OPTIMUM NUTRITION", "CREATINA CREAPURE"): "optimum-creatine-official.png",
     ("OPTIMUM NUTRITION", "SERIOUS MASS"): "optimum-serious-mass-official.png",
     ("TNT NUTRITION", "TNT MEGA MASS"): "tnt-mega-mass.webp",
+    ("TNT NUTRITION", "CREATINA TNT ULTRA"): "tnt-creatina-ultra-official.jpg",
     ("VITANAS", "AMINO REAAL"): "vitanas-amino-reaal.jpg",
     ("VITANAS", "ISOLATE GOURMET"): "vitanas-isolate-gourmet.jpg",
     ("VITANAS", "PRO BEEF ISOLATE"): "vitanas-pro-beef-isolate.jpg",
