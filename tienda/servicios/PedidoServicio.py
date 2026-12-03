@@ -24,7 +24,11 @@ class PedidoServicio:
         if descuento < 0 or descuento > 1:
             raise ValidationError("El descuento debe estar entre 0 y 1.")
         subtotal = sum((item.varianteId.precio * item.cantidad for item in carrito), Decimal("0"))
-        costo_envio = Decimal("18000")
+        # El envío ya está incluido en el precio público de cada producto.
+        # Solo se aplica un recargo del 5 % si el cliente elige tarjeta.
+        costo_envio = Decimal("0")
+        es_tarjeta = "tarjet" in str(metodoPago or "").strip().lower()
+        recargo_tarjeta = (subtotal * Decimal("0.05")) if es_tarjeta else Decimal("0")
         # El total se calcula en backend, nunca se toma como verdad el total
         # enviado por el navegador. La idempotencia futura puede usar una
         # referencia única del checkout para evitar pedidos duplicados.
@@ -42,7 +46,7 @@ class PedidoServicio:
             ciudadEntrega=str(ciudad).strip(),
             descuento=descuento,
             costoEnvio=costo_envio,
-            total=subtotal + costo_envio - (subtotal * descuento),
+            total=subtotal + recargo_tarjeta - (subtotal * descuento),
         )
         pedido.full_clean()
         pedido.save()

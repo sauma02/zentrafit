@@ -431,7 +431,7 @@ def download_invoice(request, order_id):
         rows.append([Paragraph(str(item.get("nombre", "")), styles["Normal"]), Paragraph(str(item.get("sku", "")), styles["Normal"]), Paragraph(str(item.get("cantidad", "")), styles["ZentraRight"])])
     rows.append(["", Paragraph("<b>Total del pedido</b>", styles["ZentraRight"]), Paragraph(f"<b>$ {invoice.total}</b>", styles["ZentraRight"])])
     story.append(Table(rows, colWidths=[90 * mm, 40 * mm, 30 * mm], repeatRows=1, style=TableStyle([("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eaffb5")), ("LINEBELOW", (0, 0), (-1, 0), 0.8, colors.HexColor("#77b800")), ("GRID", (0, 0), (-1, -2), 0.25, colors.HexColor("#dddddd")), ("SPAN", (0, -1), (0, -1)), ("VALIGN", (0, 0), (-1, -1), "TOP"), ("PADDING", (0, 0), (-1, -1), 6)])))
-    note = "El valor total del pedido incluye el envío."
+    note = "El valor total corresponde a los productos; el envío ya está incluido en sus precios públicos."
     if audience == "internal":
         note += " Esta copia es para control administrativo de ZentraFit."
     story.extend([Spacer(1, 16), Paragraph(note, styles["Normal"]), Spacer(1, 6), Paragraph(str(detail.get("nota", "Documento interno.")), styles["Normal"])])
