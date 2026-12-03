@@ -19,6 +19,7 @@ class VarianteProducto(models.Model):
     sabor = models.CharField(max_length=50)
     tamano = models.CharField(max_length=50)
     unidadMedida = models.CharField(max_length=50)
+    servicios = models.PositiveIntegerField(null=True, blank=True)
     activo = models.BooleanField(default=True)
     precio = models.DecimalField(max_digits=12, decimal_places=2)
 

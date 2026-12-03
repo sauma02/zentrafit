@@ -104,7 +104,7 @@ export default function Home() {
       const productText = [product.name, product.brand, product.category, product.description].join(" ").toLowerCase();
       const isProtein = product.category.toLowerCase().includes("prote") || productText.includes("whey") || productText.includes("gainer");
       const isHypercaloric = isProtein && /(gainer|mass|hipercal|hyper|serious|weight gain|super mass)/i.test(productText);
-      const isHypocaloric = isProtein && /(isolate|isolada|hipocal|low carb|zero carb|lean|clear whey|sin azúcar|sin azucar)/i.test(productText);
+      const isHypocaloric = isProtein && /(isolate|isolada|hipocal|low carb|zero carb|lean|clear whey|sin azúcar|sin azucar|ripped|bipro lite|control.{0,16}calor|calor.{0,8}control|definici[oó]n|quemador|quemar grasa)/i.test(productText);
       const proteinMatch = proteinFilter === "Todos"
         || (proteinFilter === "hipercaloricas" && isHypercaloric)
         || (proteinFilter === "hipocaloricas" && isHypocaloric);

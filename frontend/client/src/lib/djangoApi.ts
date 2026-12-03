@@ -6,6 +6,7 @@ export type ProductVariant = {
   flavor: string;
   size: string;
   unit: string;
+  servings?: number | null;
   price: number;
   active: boolean;
 };
@@ -260,6 +261,7 @@ function normalizeJsonCatalog(payload: unknown): StoreProduct[] {
           flavor: stringValue(variant.flavor ?? variant.sabor, "Sin sabor"),
           size: stringValue(variant.size ?? variant.tamano, "Presentación estándar"),
           unit: stringValue(variant.unit ?? variant.unidadMedida, "unidad"),
+          servings: variant.servings == null ? null : numberValue(variant.servings),
           price: numberValue(variant.price ?? variant.precio),
           active: Boolean(variant.active ?? variant.activo ?? true),
         };

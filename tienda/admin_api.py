@@ -63,6 +63,7 @@ def _variant(variant):
         "flavor": variant.sabor,
         "size": variant.tamano,
         "unit": variant.unidadMedida,
+        "servings": variant.servicios,
         "price": float(variant.precio),
         "active": variant.activo,
         "stock": _stock(variant),
@@ -208,6 +209,7 @@ def variants(request):
             tamano=data.get("size"),
             unidadMedida=data.get("unit"),
             precio=data.get("price"),
+            servicios=data.get("servings"),
             activo=data.get("active", True),
         )
     except ObjectDoesNotExist:

@@ -16,6 +16,7 @@ SPECIFIC = {
     ("NUTRAMERICAN", "BIPRO CLASSIC"): "nutramerican-bipro-classic.webp",
     ("NUTRAMERICAN", "BIPRO COMPLEX"): "nutramerican-bipro-complex.jpg",
     ("NUTRAMERICAN", "BIPRO MASS"): "nutramerican-bipro-mass.webp",
+    ("NUTRAMERICAN", "BIPRO RIPPED"): "nutramerican-bipro-ripped-official.webp",
     ("NUTRAMERICAN", "BIPRO OVERNIGHT OATS"): "nutramerican-bipro-overnight-oats-official.webp",
     ("NUTRAMERICAN", "CREA STACK"): "nutramerican-crea-stack-official.jpg",
     ("NUTRAMERICAN", "CREATINE POWER"): "nutramerican-creatine-power-official.jpg",

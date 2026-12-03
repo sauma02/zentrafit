@@ -76,6 +76,7 @@ def _serialize_variant(variant):
         "flavor": variant.sabor,
         "size": variant.tamano,
         "unit": variant.unidadMedida,
+        "servings": variant.servicios,
         "price": _money(variant.precio),
         "active": variant.activo,
     }

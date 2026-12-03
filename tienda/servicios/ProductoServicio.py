@@ -57,7 +57,7 @@ class ProductoServicio:
 
     @staticmethod
     @transaction.atomic
-    def nuevaVarianteDeProducto(productoId, sku, sabor, tamano, unidadMedida, precio, activo=True):
+    def nuevaVarianteDeProducto(productoId, sku, sabor, tamano, unidadMedida, precio, servicios=None, activo=True):
         producto = ProductoServicio.encontrarProductoEspecifico(productoId)
         ProductoServicio.validarSku(str(sku).strip())
         try:
@@ -73,6 +73,7 @@ class ProductoServicio:
             sabor=str(sabor or "Sin sabor").strip(),
             tamano=str(tamano).strip(),
             unidadMedida=str(unidadMedida).strip(),
+            servicios=servicios if servicios not in (None, "") else None,
             precio=precio,
             activo=bool(activo),
         )
@@ -82,7 +83,7 @@ class ProductoServicio:
 
     @staticmethod
     @transaction.atomic
-    def actualizarVariante(varianteId, productoId, sku, sabor, tamano, unidadMedida, precio, activo=True):
+    def actualizarVariante(varianteId, productoId, sku, sabor, tamano, unidadMedida, precio, servicios=None, activo=True):
         variante = ProductoServicio.listarVarianteEspecifica(varianteId)
         producto = ProductoServicio.encontrarProductoEspecifico(productoId)
         ProductoServicio.validarSku(str(sku).strip(), excluir_variante_id=varianteId)
@@ -97,6 +98,7 @@ class ProductoServicio:
         variante.sabor = str(sabor or "Sin sabor").strip()
         variante.tamano = str(tamano).strip()
         variante.unidadMedida = str(unidadMedida).strip()
+        variante.servicios = servicios if servicios not in (None, "") else None
         variante.precio = precio
         variante.activo = bool(activo)
         variante.full_clean()
